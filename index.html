@@ -281,10 +281,14 @@
 
     <div data-de="entrenador" class="card hide" id="cardEditHab">
       <h3>H&aacute;bitos de este cliente</h3>
-      <label>Uno por l&iacute;nea. Para aclarar algo usa una barra: <b>H&aacute;bito | detalle</b></label>
-      <textarea id="hList" style="min-height:150px"
-        placeholder="Entreno del d&iacute;a | Cumplir la rutina asignada&#10;2 litros de agua&#10;Nada de az&uacute;car a&ntilde;adida"></textarea>
+      <label>Agregar un h&aacute;bito</label>
+      <input id="hNuevo" placeholder="2 litros de agua">
+      <input id="hDet" placeholder="Detalle (opcional): meta diaria" style="margin-top:8px">
+      <button class="btn verde" onclick="agregarHabito()">Agregar h&aacute;bito</button>
+      <div style="margin-top:14px"><label>H&aacute;bitos de este cliente</label>
+      <div id="hLista"></div></div>
       <button class="btn" onclick="guardarHabitos()">Guardar h&aacute;bitos</button>
+      <div class="pista">Estos son los que el cliente marca cada d&iacute;a en su pantalla de Inicio.</div>
     </div>
 
     <div data-de="cliente" class="card">
@@ -730,7 +734,7 @@ async function pintarInicio(){
     ? '<div class="coach"><b>Tu entrenador</b>'+estrellas(REG_HOY.nota)+
       (REG_HOY.comentario?' \u00b7 '+esc(REG_HOY.comentario):'')+'</div>' : '';
   $('cardEditHab').classList.toggle('hide', esMio);
-  if(!esMio) $('hList').value = HABP.map(x=>x.d? x.n+' | '+x.d : x.n).join('\n');
+  if(!esMio){ EDIT_HAB = HABP.map(x=>({n:x.n, d:x.d||''})); pintarHabLista(); }
   pintarHab();
   pintarBitacora();
 }
@@ -903,11 +907,35 @@ async function comentar(id,txt){
   await cargarCliente(viewId); pintarBitacora(); flash('Comentario guardado \u2713');
 }
 
-window.guardarHabitos = async function(){
-  const items=$('hList').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{
-    const [n,...r]=l.split('|');
-    return {n:n.trim(), d:r.join('|').trim()};
+let EDIT_HAB=[];
+function pintarHabLista(){
+  const l=$('hLista'); if(!l) return;
+  l.innerHTML='';
+  if(!EDIT_HAB.length){
+    l.innerHTML='<div class="ejVacio">Sin h\u00e1bitos. Agrega el primero arriba.</div>';
+    return;
+  }
+  EDIT_HAB.forEach((h,i)=>{
+    const d=document.createElement('div');
+    d.className='ejItem';
+    d.innerHTML='<div class="n">'+(i+1)+'</div><span><b>'+esc(h.n)+'</b>'+
+      (h.d? '<small style="display:block;color:#8b98a8;font-size:11px">'+esc(h.d)+'</small>':'')+'</span>';
+    const x=document.createElement('button');
+    x.className='x'; x.textContent='\u2715'; x.title='Quitar';
+    x.onclick=()=>{ EDIT_HAB.splice(i,1); pintarHabLista(); };
+    d.appendChild(x);
+    l.appendChild(d);
   });
+}
+window.agregarHabito = function(){
+  const n=$('hNuevo').value.trim();
+  if(!n){ flash('Escribe el h\u00e1bito', true); return; }
+  EDIT_HAB.push({n, d:$('hDet').value.trim()});
+  $('hNuevo').value=''; $('hDet').value=''; $('hNuevo').focus();
+  pintarHabLista();
+};
+window.guardarHabitos = async function(){
+  const items=EDIT_HAB.map(h=>({n:h.n, d:h.d||''}));
   const {error}=await sb.from('habitos_plan').upsert(
     {cliente_id:viewId, items}, {onConflict:'cliente_id'});
   if(error){ flash('No se pudo guardar: '+error.message, true); return; }
@@ -1203,6 +1231,9 @@ window.agregarEjercicio = function(){
 $('rNuevo') && $('rNuevo').addEventListener('keydown', e=>{
   if(e.key==='Enter'){ e.preventDefault(); window.agregarEjercicio(); }
 });
+['hNuevo','hDet'].forEach(id=>$(id) && $(id).addEventListener('keydown', e=>{
+  if(e.key==='Enter'){ e.preventDefault(); window.agregarHabito(); }
+}));
 
 window.guardarRutina = async function(){
   const i=+$('rDia').value;
