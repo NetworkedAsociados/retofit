@@ -241,6 +241,7 @@
     <div class="tabs">
       <button id="tbRut" class="on" onclick="subPlan('rut')">Rutina</button>
       <button id="tbCom" onclick="subPlan('com')">Comida</button>
+      <button id="tbHab" onclick="subPlan('hab')">Hábitos</button>
     </div>
 
     <div id="pane-rut">
@@ -279,7 +280,23 @@
         <button class="btn sec" onclick="copiarSemana()">Copiar a toda la semana</button>
       </div>
     </div>
+
+    <div id="pane-hab" class="hide">
+      <div class="card">
+        <h3>Hábitos del día</h3>
+        <div id="habPrev"></div>
+      </div>
+      <div class="card" id="cardEditHab">
+        <h3>Definir los hábitos de este cliente</h3>
+        <label>Uno por línea. Si quieres aclarar algo, usa una barra: <b>Hábito | detalle</b></label>
+        <textarea id="hList" style="min-height:160px"
+          placeholder="Entreno del día | Cumplir la rutina asignada&#10;2 litros de agua&#10;Nada de azúcar añadida&#10;Dormir 7 horas"></textarea>
+        <button class="btn" onclick="guardarHabitos()">Guardar hábitos</button>
+        <div class="sub" style="margin-top:8px">Estos son los que el cliente marca cada día en su pantalla de Inicio.</div>
+      </div>
+    </div>
   </section>
+
 
   <!-- ---- ENTRENADOR ---- -->
   <section id="s-clientes" class="hide">
@@ -348,17 +365,10 @@ const SUPABASE_URL = 'https://lhlqfxtnohmeqhzyysgd.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_RzyGhuYO0c2j-9Ir4utUTg_OjF3Qpr5';
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
-const HAB_DEF = [
-  {n:'Entreno del día', d:'Cumplir la rutina'},
-  {n:'3 litros de agua', d:'Meta diaria'},
-  {n:'Comidas del plan', d:'Sin excesos de harina ni azúcar'},
-  {n:'7 horas de sueño', d:'Dormir temprano'},
-  {n:'8.000 pasos', d:'Caminata o cardio suave'}
-];
 const DIAS_SEM = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
 
 let me=null, lic=null, vista=null, viewId=null, viewNom='', esMio=true;
-let MED=[], DIAS=[], FOT={}, RUT={}, COM={}, RETO=null, HOY=[], REG_HOY=null;
+let MED=[], DIAS=[], FOT={}, RUT={}, COM={}, RETO=null, HOY=[], REG_HOY=null, HABP=[];
 
 const $ = id => document.getElementById(id);
 const esc = t => String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
@@ -448,21 +458,23 @@ function ir(s,b){
 
 /* ================= CARGA DE DATOS ================= */
 async function cargarCliente(id){
-  const [m,d,f,r,re,al] = await Promise.all([
+  const [m,d,f,r,re,al,hp] = await Promise.all([
     sb.from('medidas').select('*').eq('cliente_id',id).order('fecha'),
     sb.from('dias').select('*').eq('cliente_id',id).order('fecha'),
     sb.from('fotos').select('*').eq('cliente_id',id),
     sb.from('rutinas').select('*').eq('cliente_id',id),
     sb.from('retos').select('*').eq('cliente_id',id).eq('activo',true).maybeSingle(),
-    sb.from('alimentacion').select('*').eq('cliente_id',id)
+    sb.from('alimentacion').select('*').eq('cliente_id',id),
+    sb.from('habitos_plan').select('*').eq('cliente_id',id).maybeSingle()
   ]);
   MED = m.data||[]; DIAS = d.data||[];
   FOT = {}; (f.data||[]).forEach(x=>FOT[x.slot]=x.datos);
   RUT = {}; (r.data||[]).forEach(x=>RUT[x.dia_semana]=x);
   COM = {}; (al.data||[]).forEach(x=>COM[x.dia_semana]=x);
   RETO = re.data||null;
+  HABP = (hp.data && hp.data.items) ? hp.data.items : [];
   REG_HOY = DIAS.find(x=>x.fecha===hoyISO()) || null;
-  HOY = REG_HOY ? REG_HOY.habitos : HAB_DEF.map(h=>({...h, ok:false}));
+  HOY = REG_HOY ? REG_HOY.habitos : HABP.map(h=>({...h, ok:false}));
 }
 
 /* ================= INICIO ================= */
@@ -506,6 +518,14 @@ function calcRacha(){
 }
 function pintarHab(){
   const h=$('habList'); h.innerHTML='';
+  if(!HOY.length){
+    h.innerHTML='<div class="sub">Tu entrenador todav\u00eda no te ha puesto h\u00e1bitos para este reto.</div>';
+    $('sCum').textContent='\u2014';
+    $('bDia').classList.add('hide');
+    $('zonaResumen').classList.add('hide');
+    return;
+  }
+  $('bDia').classList.toggle('hide', !esMio);
   HOY.forEach((x,i)=>{
     const d=document.createElement('div');
     d.className='hab'+(x.ok?' ok':'')+(esMio?'':' flat');
@@ -516,10 +536,12 @@ function pintarHab(){
   cum();
 }
 function cum(){
+  if(!HOY.length){ $('sCum').textContent='\u2014'; return; }
   const ok=HOY.filter(x=>x.ok).length;
   $('sCum').textContent=Math.round(ok/HOY.length*100)+'%';
 }
 window.guardarDia = async function(){
+  if(!HOY.length){ flash('No tienes h\u00e1bitos asignados', true); return; }
   const ok=HOY.filter(x=>x.ok).length;
   const pct=Math.round(ok/HOY.length*100);
   const {error}=await sb.from('dias').upsert(
@@ -580,6 +602,17 @@ async function comentar(id,txt){
   if(error){ flash('No se pudo guardar: '+error.message, true); return; }
   await cargarCliente(viewId); pintarBitacora(); flash('Comentario guardado \u2713');
 }
+
+window.guardarHabitos = async function(){
+  const items=$('hList').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{
+    const [n,...r]=l.split('|');
+    return {n:n.trim(), d:r.join('|').trim()};
+  });
+  const {error}=await sb.from('habitos_plan').upsert(
+    {cliente_id:viewId, items}, {onConflict:'cliente_id'});
+  if(error){ flash('No se pudo guardar: '+error.message, true); return; }
+  await pintarPlan(); flash('H\u00e1bitos guardados \u2713');
+};
 
 /* ================= MEDIDAS ================= */
 async function pintarMedidas(){
@@ -667,10 +700,10 @@ function pintarFotosUI(){
 
 /* ================= PLAN (rutina + comida) ================= */
 window.subPlan = function(k){
-  $('tbRut').className = k==='rut'?'on':'';
-  $('tbCom').className = k==='com'?'on':'';
-  $('pane-rut').classList.toggle('hide', k!=='rut');
-  $('pane-com').classList.toggle('hide', k!=='com');
+  ['rut','com','hab'].forEach(x=>{
+    $('tb'+x[0].toUpperCase()+x.slice(1)).className = x===k?'on':'';
+    $('pane-'+x).classList.toggle('hide', x!==k);
+  });
 };
 
 const puedeEditarPlan = () => !esMio;
@@ -701,9 +734,17 @@ async function pintarPlan(){
     : '<div class="sub">Todav\u00eda no hay plan de comida para este d\u00eda.</div>';
 
   // --- editores ---
+  const hp=$('habPrev');
+  hp.innerHTML = HABP.length
+    ? HABP.map(x=>'<div class="hab flat"><div class="chk">\u2713</div><div><b>'+esc(x.n)+
+        '</b><small>'+esc(x.d||'')+'</small></div></div>').join('')
+    : '<div class="sub">Sin h\u00e1bitos definidos todav\u00eda.</div>';
+
   const edit=puedeEditarPlan();
   $('cardEditRut').classList.toggle('hide', !edit);
   $('cardEditCom').classList.toggle('hide', !edit);
+  $('cardEditHab').classList.toggle('hide', !edit);
+  if(edit) $('hList').value = HABP.map(x=>x.d? x.n+' | '+x.d : x.n).join('\n');
   if(edit){
     [['rDia',cargarRutDia],['cDia',cargarComDia]].forEach(([id,fn])=>{
       const sel=$(id);
