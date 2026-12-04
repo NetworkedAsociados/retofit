@@ -159,6 +159,7 @@
 <header><div class="hd">
   <div class="logo">RETO<span>FIT</span></div>
   <div class="who"><b id="hNom"></b><span id="hRol"></span>
+    <button class="out hide" id="bCorona" onclick="irDueno()">ὅ1 Dueño</button>
     <button class="out" onclick="salir()">Salir</button></div>
 </div></header>
 
@@ -166,7 +167,7 @@
 
   <!-- ---- CLIENTE ---- -->
   <section id="s-inicio" class="hide">
-    <button class="back hide" id="volver1" onclick="volverClientes()">← Volver a clientes</button>
+    <button class="back hide" onclick="volverClientes()">← Volver a clientes</button>
     <div class="card hero">
       <div class="sub" id="retoNom">Sin reto asignado</div>
       <div class="big" id="diaN">—</div>
@@ -191,14 +192,22 @@
       <button class="btn" id="bDia" onclick="guardarDia()">Guardar el día</button>
     </div>
 
+    <div class="card hide" id="cardEditHab">
+      <h3>H&aacute;bitos de este cliente</h3>
+      <label>Uno por l&iacute;nea. Para aclarar algo usa una barra: <b>H&aacute;bito | detalle</b></label>
+      <textarea id="hList" style="min-height:150px"
+        placeholder="Entreno del d&iacute;a | Cumplir la rutina asignada&#10;2 litros de agua&#10;Nada de az&uacute;car a&ntilde;adida"></textarea>
+      <button class="btn" onclick="guardarHabitos()">Guardar h&aacute;bitos</button>
+    </div>
+
     <div class="card">
-      <h3>Últimos días</h3>
+      <h3>&Uacute;ltimos d&iacute;as</h3>
       <div id="bitacora" class="sub">Sin registros todavía.</div>
     </div>
   </section>
 
   <section id="s-medidas" class="hide">
-    <button class="back hide" id="volver2" onclick="volverClientes()">← Volver a clientes</button>
+    <button class="back hide" onclick="volverClientes()">← Volver a clientes</button>
     <div class="card">
       <h3>Evolución del peso</h3>
       <svg class="chart" id="chart" viewBox="0 0 320 150" preserveAspectRatio="none"></svg>
@@ -224,7 +233,7 @@
   </section>
 
   <section id="s-fotos" class="hide">
-    <button class="back hide" id="volver3" onclick="volverClientes()">← Volver a clientes</button>
+    <button class="back hide" onclick="volverClientes()">← Volver a clientes</button>
     <div class="card">
       <h3>Antes vs Hoy</h3>
       <div class="grid2">
@@ -236,67 +245,44 @@
     <input type="file" accept="image/*" id="fileIn" class="hide">
   </section>
 
-  <section id="s-plan" class="hide">
-    <button class="back hide" id="volver4" onclick="volverClientes()">← Volver a clientes</button>
-    <div class="tabs">
-      <button id="tbRut" class="on" onclick="subPlan('rut')">Rutina</button>
-      <button id="tbCom" onclick="subPlan('com')">Comida</button>
-      <button id="tbHab" onclick="subPlan('hab')">Hábitos</button>
+  <section id="s-rutina" class="hide">
+    <button class="back hide" onclick="volverClientes()">&larr; Volver a clientes</button>
+    <div class="card">
+      <h3>Rutina de hoy &middot; <span id="diaSem"></span></h3>
+      <div id="rutList"></div>
     </div>
-
-    <div id="pane-rut">
-      <div class="card">
-        <h3>Rutina de hoy · <span id="diaSem"></span></h3>
-        <div id="rutList"></div>
-      </div>
-      <div class="card" id="cardEditRut">
-        <h3>Editar la rutina</h3>
-        <label>Día de la semana</label>
-        <select id="rDia" onchange="cargarRutDia()"></select>
-        <div style="margin-top:10px"><label>Título</label>
-        <input id="rTit" placeholder="Pecho y tríceps"></div>
-        <div style="margin-top:10px"><label>Ejercicios (uno por línea)</label>
-        <textarea id="rEj" placeholder="Press banca 4x10&#10;Fondos 3x12"></textarea></div>
-        <button class="btn" onclick="guardarRutina()">Guardar rutina</button>
-      </div>
-    </div>
-
-    <div id="pane-com" class="hide">
-      <div class="card">
-        <h3>Comida de hoy · <span id="diaSem2"></span></h3>
-        <div id="comList"></div>
-      </div>
-      <div class="card" id="cardEditCom">
-        <h3>Editar el plan de comida</h3>
-        <label>Día de la semana</label>
-        <select id="cDia" onchange="cargarComDia()"></select>
-        <div style="margin-top:10px"><label>Desayuno</label><textarea id="cDes" style="min-height:60px"></textarea></div>
-        <div style="margin-top:10px"><label>Media mañana</label><textarea id="cMed" style="min-height:60px"></textarea></div>
-        <div style="margin-top:10px"><label>Almuerzo</label><textarea id="cAlm" style="min-height:60px"></textarea></div>
-        <div style="margin-top:10px"><label>Onces</label><textarea id="cOnc" style="min-height:60px"></textarea></div>
-        <div style="margin-top:10px"><label>Cena</label><textarea id="cCen" style="min-height:60px"></textarea></div>
-        <div style="margin-top:10px"><label>Notas</label><textarea id="cNot" style="min-height:60px" placeholder="Suplementos, agua, qué evitar..."></textarea></div>
-        <button class="btn" onclick="guardarComida()">Guardar este día</button>
-        <button class="btn sec" onclick="copiarSemana()">Copiar a toda la semana</button>
-      </div>
-    </div>
-
-    <div id="pane-hab" class="hide">
-      <div class="card">
-        <h3>Hábitos del día</h3>
-        <div id="habPrev"></div>
-      </div>
-      <div class="card" id="cardEditHab">
-        <h3>Definir los hábitos de este cliente</h3>
-        <label>Uno por línea. Si quieres aclarar algo, usa una barra: <b>Hábito | detalle</b></label>
-        <textarea id="hList" style="min-height:160px"
-          placeholder="Entreno del día | Cumplir la rutina asignada&#10;2 litros de agua&#10;Nada de azúcar añadida&#10;Dormir 7 horas"></textarea>
-        <button class="btn" onclick="guardarHabitos()">Guardar hábitos</button>
-        <div class="sub" style="margin-top:8px">Estos son los que el cliente marca cada día en su pantalla de Inicio.</div>
-      </div>
+    <div class="card" id="cardEditRut">
+      <h3>Editar la rutina</h3>
+      <label>D&iacute;a de la semana</label>
+      <select id="rDia" onchange="cargarRutDia()"></select>
+      <div style="margin-top:10px"><label>T&iacute;tulo</label>
+      <input id="rTit" placeholder="Pecho y tr&iacute;ceps"></div>
+      <div style="margin-top:10px"><label>Ejercicios (uno por l&iacute;nea)</label>
+      <textarea id="rEj" placeholder="Press banca 4x10&#10;Fondos 3x12"></textarea></div>
+      <button class="btn" onclick="guardarRutina()">Guardar rutina</button>
     </div>
   </section>
 
+  <section id="s-comida" class="hide">
+    <button class="back hide" onclick="volverClientes()">&larr; Volver a clientes</button>
+    <div class="card">
+      <h3>Comida de hoy &middot; <span id="diaSem2"></span></h3>
+      <div id="comList"></div>
+    </div>
+    <div class="card" id="cardEditCom">
+      <h3>Editar el plan de comida</h3>
+      <label>D&iacute;a de la semana</label>
+      <select id="cDia" onchange="cargarComDia()"></select>
+      <div style="margin-top:10px"><label>Desayuno</label><textarea id="cDes" style="min-height:60px"></textarea></div>
+      <div style="margin-top:10px"><label>Media ma&ntilde;ana</label><textarea id="cMed" style="min-height:60px"></textarea></div>
+      <div style="margin-top:10px"><label>Almuerzo</label><textarea id="cAlm" style="min-height:60px"></textarea></div>
+      <div style="margin-top:10px"><label>Onces</label><textarea id="cOnc" style="min-height:60px"></textarea></div>
+      <div style="margin-top:10px"><label>Cena</label><textarea id="cCen" style="min-height:60px"></textarea></div>
+      <div style="margin-top:10px"><label>Notas</label><textarea id="cNot" style="min-height:60px" placeholder="Suplementos, agua, qu&eacute; evitar..."></textarea></div>
+      <button class="btn" onclick="guardarComida()">Guardar este d&iacute;a</button>
+      <button class="btn sec" onclick="copiarSemana()">Copiar a toda la semana</button>
+    </div>
+  </section>
 
   <!-- ---- ENTRENADOR ---- -->
   <section id="s-clientes" class="hide">
@@ -365,6 +351,8 @@ const SUPABASE_URL = 'https://lhlqfxtnohmeqhzyysgd.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_RzyGhuYO0c2j-9Ir4utUTg_OjF3Qpr5';
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
 
+const TABS_CLI = [['inicio','\ud83c\udfe0','Inicio'],['medidas','\u2696\ufe0f','Medidas'],
+  ['rutina','\ud83d\udcaa','Rutina'],['comida','\ud83c\udf7d\ufe0f','Comida'],['fotos','\ud83d\udcf8','Fotos']];
 const DIAS_SEM = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
 
 let me=null, lic=null, vista=null, viewId=null, viewNom='', esMio=true;
@@ -416,8 +404,16 @@ async function arrancar(){
     const {data:l} = await sb.from('licencias').select('*').eq('entrenador_id',me.id).maybeSingle();
     lic = l;
   }
+  $('bCorona').classList.toggle('hide', me.rol!=='dueno');
   construirNav();
 }
+window.irDueno = function(){
+  ['inicio','medidas','fotos','rutina','comida','clientes','retos']
+    .forEach(x=>$('s-'+x).classList.add('hide'));
+  $('s-dueno').classList.remove('hide');
+  document.querySelectorAll('#nav button').forEach(x=>x.className='');
+  cargarDueno();
+};
 
 function construirNav(){
   const nav=$('nav'); nav.innerHTML='';
@@ -425,8 +421,7 @@ function construirNav(){
   if(me.rol==='entrenador'){
     tabs=[['clientes','👥','Clientes'],['retos','📋','Retos']];
   } else {
-    tabs=[['inicio','🏠','Inicio'],['medidas','⚖️','Medidas'],['fotos','📸','Fotos'],['plan','📋','Plan']];
-    if(me.rol==='dueno') tabs.push(['dueno','👑','Dueño']);
+    tabs=TABS_CLI;
   }
   tabs.forEach(([id,ic,lb],i)=>{
     const b=document.createElement('button');
@@ -438,7 +433,7 @@ function construirNav(){
 }
 
 function ir(s,b){
-  ['inicio','medidas','fotos','plan','clientes','retos','dueno']
+  ['inicio','medidas','fotos','rutina','comida','clientes','retos','dueno']
     .forEach(x=>$('s-'+x).classList.toggle('hide', x!==s));
   document.querySelectorAll('#nav button').forEach(x=>x.className='');
   if(b) b.className = 'on'+(s==='dueno'?' g':'');
@@ -451,9 +446,9 @@ function ir(s,b){
     if(s==='inicio') pintarInicio();
     if(s==='medidas') pintarMedidas();
     if(s==='fotos') pintarFotos();
-    if(s==='plan') pintarPlan();
+    if(s==='rutina'||s==='comida') pintarPlan();
   }
-  [1,2,3,4].forEach(n=>$('volver'+n).classList.toggle('hide', esMio));
+  document.querySelectorAll('.back').forEach(b=>b.classList.toggle('hide', esMio));
 }
 
 /* ================= CARGA DE DATOS ================= */
@@ -504,6 +499,8 @@ async function pintarInicio(){
   $('miNota').innerHTML = (esMio && REG_HOY && REG_HOY.nota)
     ? '<div class="coach"><b>Tu entrenador</b>'+estrellas(REG_HOY.nota)+
       (REG_HOY.comentario?' \u00b7 '+esc(REG_HOY.comentario):'')+'</div>' : '';
+  $('cardEditHab').classList.toggle('hide', esMio);
+  if(!esMio) $('hList').value = HABP.map(x=>x.d? x.n+' | '+x.d : x.n).join('\n');
   pintarHab();
   pintarBitacora();
 }
@@ -611,7 +608,7 @@ window.guardarHabitos = async function(){
   const {error}=await sb.from('habitos_plan').upsert(
     {cliente_id:viewId, items}, {onConflict:'cliente_id'});
   if(error){ flash('No se pudo guardar: '+error.message, true); return; }
-  await pintarPlan(); flash('H\u00e1bitos guardados \u2713');
+  await pintarInicio(); flash('H\u00e1bitos guardados \u2713');
 };
 
 /* ================= MEDIDAS ================= */
@@ -699,13 +696,6 @@ function pintarFotosUI(){
 }
 
 /* ================= PLAN (rutina + comida) ================= */
-window.subPlan = function(k){
-  ['rut','com','hab'].forEach(x=>{
-    $('tb'+x[0].toUpperCase()+x.slice(1)).className = x===k?'on':'';
-    $('pane-'+x).classList.toggle('hide', x!==k);
-  });
-};
-
 const puedeEditarPlan = () => !esMio;
 
 async function pintarPlan(){
@@ -734,17 +724,10 @@ async function pintarPlan(){
     : '<div class="sub">Todav\u00eda no hay plan de comida para este d\u00eda.</div>';
 
   // --- editores ---
-  const hp=$('habPrev');
-  hp.innerHTML = HABP.length
-    ? HABP.map(x=>'<div class="hab flat"><div class="chk">\u2713</div><div><b>'+esc(x.n)+
-        '</b><small>'+esc(x.d||'')+'</small></div></div>').join('')
-    : '<div class="sub">Sin h\u00e1bitos definidos todav\u00eda.</div>';
-
   const edit=puedeEditarPlan();
   $('cardEditRut').classList.toggle('hide', !edit);
   $('cardEditCom').classList.toggle('hide', !edit);
-  $('cardEditHab').classList.toggle('hide', !edit);
-  if(edit) $('hList').value = HABP.map(x=>x.d? x.n+' | '+x.d : x.n).join('\n');
+
   if(edit){
     [['rDia',cargarRutDia],['cDia',cargarComDia]].forEach(([id,fn])=>{
       const sel=$(id);
@@ -831,8 +814,7 @@ async function cargarClientes(){
 function abrirCliente(c){
   viewId=c.id; viewNom=c.nombre; esMio=false;
   $('nav').innerHTML='';
-  [['inicio','🏠','Inicio'],['medidas','⚖️','Medidas'],['fotos','📸','Fotos'],['plan','📋','Plan']]
-    .forEach(([id,ic,lb],i)=>{
+  TABS_CLI.forEach(([id,ic,lb],i)=>{
       const b=document.createElement('button');
       b.innerHTML='<i>'+ic+'</i>'+lb; b.onclick=()=>ir(id,b);
       $('nav').appendChild(b); if(i===0) setTimeout(()=>b.click(),0);
