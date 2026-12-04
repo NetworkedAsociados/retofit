@@ -203,9 +203,8 @@
   .comidaChk>div>div{font-size:14px;white-space:pre-wrap;line-height:1.5}
   /* --- quien llena que --- */
   .card[data-de]{position:relative}
-  .card[data-de]::before{display:inline-flex;align-items:center;gap:6px;
-    font-size:9.5px;font-weight:800;letter-spacing:.9px;text-transform:uppercase;
-    padding:4px 10px;border-radius:99px;margin-bottom:11px;border:1px solid}
+  .card[data-de]::before{display:block;font-size:11px;font-weight:600;line-height:1.45;
+    letter-spacing:.1px;padding:7px 11px;border-radius:9px;margin-bottom:12px;border:1px solid}
 
   /* TUYO: mismo degradado verde de la tarjeta del reto */
   body[data-vista="cliente"] .card[data-de="cliente"],
@@ -213,7 +212,7 @@
     background:linear-gradient(145deg,#12351f,#0d1117 70%);border-color:#1d4d33}
   body[data-vista="cliente"] .card[data-de="cliente"]::before,
   body[data-vista="entrenador"] .card[data-de="entrenador"]::before{
-    content:'\25CF  Tu turno';color:#5ce5b4;background:rgba(0,214,143,.12);
+    content:attr(data-tuyo);color:#5ce5b4;background:rgba(0,214,143,.12);
     border-color:rgba(0,214,143,.32)}
 
   /* DEL OTRO: la misma receta en azul profundo */
@@ -221,10 +220,10 @@
   body[data-vista="entrenador"] .card[data-de="cliente"]{
     background:linear-gradient(145deg,#14243d,#0d1117 70%);border-color:#1e3a5c}
   body[data-vista="cliente"] .card[data-de="entrenador"]::before{
-    content:'\25CB  Lo env\00EDa tu entrenador';color:#6fc4f5;
+    content:attr(data-ajeno);color:#6fc4f5;
     background:rgba(14,165,233,.12);border-color:rgba(14,165,233,.3)}
   body[data-vista="entrenador"] .card[data-de="cliente"]::before{
-    content:'\25CB  Lo registra tu cliente';color:#6fc4f5;
+    content:attr(data-ajeno);color:#6fc4f5;
     background:rgba(14,165,233,.12);border-color:rgba(14,165,233,.3)}
   body[data-vista="cliente"] .card[data-de="entrenador"] h3,
   body[data-vista="entrenador"] .card[data-de="cliente"] h3{color:#7f96b3}
@@ -290,8 +289,10 @@
       <div class="stat"><b id="sDif">—</b><small>kg de cambio</small></div>
       <div class="stat"><b id="sCum">0%</b><small>hoy</small></div>
     </div>
-    <div data-de="cliente" class="card">
+    <div data-de="cliente" class="card" data-tuyo="● Marca cada hábito que cumpliste hoy" data-ajeno="○ Hábitos que marca tu cliente cada día">
       <h3>Hoy · <span id="fechaHoy"></span></h3>
+      <div class="barHab"><i id="barHab"></i></div>
+      <div class="sub" id="contHab" style="margin:6px 0 12px"></div>
       <div id="habList"></div>
       <div id="zonaResumen">
         <label style="margin-top:6px">¿Qué hiciste hoy?</label>
@@ -302,7 +303,7 @@
       <button class="btn" id="bDia" onclick="guardarDia()">Guardar el día</button>
     </div>
 
-    <div data-de="entrenador" class="card hide" id="cardEditHab">
+    <div data-de="entrenador" class="card hide" id="cardEditHab" data-tuyo="● Define aquí los hábitos diarios de este cliente" data-ajeno="○ Tu entrenador define aquí tus hábitos">
       <h3>H&aacute;bitos de este cliente</h3>
       <label>Agregar un h&aacute;bito</label>
       <input id="hNuevo" placeholder="2 litros de agua">
@@ -314,7 +315,7 @@
       <div class="pista">Estos son los que el cliente marca cada d&iacute;a en su pantalla de Inicio.</div>
     </div>
 
-    <div data-de="cliente" class="card">
+    <div data-de="cliente" class="card" data-tuyo="● Tu consistencia del mes. Toca un día para ver el detalle" data-ajeno="○ Consistencia del mes. Toca un día para calificarlo">
       <div class="calHd">
         <button class="navMes" onclick="mes(-1)">&lsaquo;</button>
         <h3 id="mesNom" style="margin:0;flex:1;text-align:center"></h3>
@@ -341,12 +342,12 @@
 
   <section id="s-medidas" class="hide">
     <button class="back hide" onclick="volverClientes()">← Volver a clientes</button>
-    <div data-de="cliente" class="card">
+    <div data-de="cliente" class="card" data-tuyo="● Tu peso en el tiempo, se arma solo con lo que registres" data-ajeno="○ Cómo ha evolucionado el peso de tu cliente">
       <h3>Evolución del peso</h3>
       <svg class="chart" id="chart" viewBox="0 0 320 150" preserveAspectRatio="none"></svg>
       <div class="sub" id="chartLbl">Sin datos todavía</div>
     </div>
-    <div data-de="cliente" class="card" id="cardMed">
+    <div data-de="cliente" class="card" id="cardMed" data-tuyo="● Registra tus medidas, en ayunas y sin haber entrenado" data-ajeno="○ Medidas que registra tu cliente">
       <h3>Registrar medidas</h3>
       <div class="aviso">&#9888;&#65039; T&oacute;matelas <b>en ayunas y sin haber entrenado</b>, siempre igual.</div>
       <div style="margin-top:12px"><label>Peso (kg)</label><input id="mPeso" type="number" step="0.1"></div>
@@ -380,7 +381,7 @@
       <button id="agEspalda" onclick="setAngulo('espalda')">Espalda</button>
       <button id="agPerfil" onclick="setAngulo('perfil')">Perfil</button>
     </div>
-    <div data-de="cliente" class="card">
+    <div data-de="cliente" class="card" data-tuyo="● Sube tus fotos de los tres ángulos y compáralas" data-ajeno="○ Fotos de progreso que sube tu cliente">
       <div class="aviso">&#9888;&#65039; Fotos de cuerpo completo, <b>en ayunas y sin haber entrenado</b>.</div>
       <div class="grid2" style="margin-top:12px">
         <div class="photo" id="fAntes" onclick="subirAntes()"></div>
@@ -400,11 +401,11 @@
 
   <section id="s-rutina" class="hide">
     <button class="back hide" onclick="volverClientes()">&larr; Volver a clientes</button>
-    <div data-de="cliente" class="card">
+    <div data-de="cliente" class="card" data-tuyo="● Chulea cada ejercicio a medida que lo vayas haciendo" data-ajeno="○ Ejercicios que tu cliente va marcando">
       <h3>Rutina de hoy &middot; <span id="diaSem"></span></h3>
       <div id="rutList"></div>
     </div>
-    <div data-de="entrenador" class="card" id="cardEditRut">
+    <div data-de="entrenador" class="card" id="cardEditRut" data-tuyo="● Arma la rutina de este cliente, día por día" data-ajeno="○ Tu entrenador arma aquí tu rutina">
       <h3>Editar la rutina</h3>
       <label>D&iacute;a de la semana</label>
       <select id="rDia" onchange="cargarRutDia()"></select>
@@ -431,11 +432,11 @@
 
   <section id="s-comida" class="hide">
     <button class="back hide" onclick="volverClientes()">&larr; Volver a clientes</button>
-    <div data-de="cliente" class="card">
+    <div data-de="cliente" class="card" data-tuyo="● Chulea cada comida que cumpliste del plan" data-ajeno="○ Comidas que tu cliente cumplió">
       <h3>Comida de hoy &middot; <span id="diaSem2"></span></h3>
       <div id="comList"></div>
     </div>
-    <div data-de="entrenador" class="card" id="cardEditCom">
+    <div data-de="entrenador" class="card" id="cardEditCom" data-tuyo="● Arma el plan de comida de este cliente, día por día" data-ajeno="○ Tu entrenador arma aquí tu plan de comida">
       <h3>Editar el plan de comida</h3>
       <label>D&iacute;a de la semana</label>
       <select id="cDia" onchange="cargarComDia()"></select>
