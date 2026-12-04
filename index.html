@@ -152,6 +152,10 @@
   .soonTxt{margin:0 0 10px;font-size:13.5px;line-height:1.6;color:var(--mut)}
   .soonTxt b{color:var(--txt)}
   .btn.danger{background:#2b1414;color:#ff8f8f;border:1px solid #4a1f1f}
+  .dias{display:flex;gap:6px;margin:8px 0 4px}
+  .dias button{flex:1;border:1px solid var(--line);background:var(--panel2);color:var(--mut);
+               border-radius:9px;padding:9px 0;font-size:13px;font-weight:700;cursor:pointer}
+  .dias button.on{background:var(--acc);color:#04231a;border-color:var(--acc)}
   .load{text-align:center;color:var(--mut);padding:40px 0;font-size:14px}
 </style>
 </head>
@@ -299,7 +303,11 @@
       <textarea id="rEj" placeholder="Press banca 4x10&#10;Fondos 3x12"></textarea></div>
       <button class="btn" onclick="guardarRutina()">Guardar rutina</button>
       <button class="btn danger" onclick="borrarRutina()">Eliminar la rutina de este d&iacute;a</button>
-      <button class="btn sec" onclick="copiarRutina()">Copiar esta rutina a toda la semana</button>
+      <div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px">
+        <label>Copiar esta rutina a otros d&iacute;as</label>
+        <div class="dias" id="diasRut"></div>
+        <button class="btn sec" onclick="copiarRutina()">Copiar a los d&iacute;as marcados</button>
+      </div>
     </div>
   </section>
 
@@ -320,7 +328,11 @@
       <div style="margin-top:10px"><label>Cena</label><textarea id="cCen" style="min-height:60px"></textarea></div>
       <div style="margin-top:10px"><label>Notas</label><textarea id="cNot" style="min-height:60px" placeholder="Suplementos, agua, qu&eacute; evitar..."></textarea></div>
       <button class="btn" onclick="guardarComida()">Guardar este d&iacute;a</button>
-      <button class="btn sec" onclick="copiarSemana()">Copiar a toda la semana</button>
+      <div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px">
+        <label>Copiar este plan a otros d&iacute;as</label>
+        <div class="dias" id="diasCom"></div>
+        <button class="btn sec" onclick="copiarSemana()">Copiar a los d&iacute;as marcados</button>
+      </div>
       <button class="btn danger" onclick="borrarComida()">Eliminar el plan de este d&iacute;a</button>
     </div>
   </section>
@@ -836,6 +848,20 @@ const NOM_ANG = {frente:'de frente', espalda:'de espaldas', perfil:'de perfil'};
 
 /* ================= PLAN (rutina + comida) ================= */
 const puedeEditarPlan = () => !esMio;
+const LETRAS = ['L','M','X','J','V','S','D'];
+
+function montarDias(id){
+  const c=$(id);
+  if(c.children.length) return;
+  LETRAS.forEach((l,i)=>{
+    const b=document.createElement('button');
+    b.textContent=l; b.dataset.d=i; b.title=DIAS_SEM[i];
+    b.onclick=()=>b.classList.toggle('on');
+    c.appendChild(b);
+  });
+}
+const diasMarcados = id => [...$(id).querySelectorAll('button.on')].map(b=>+b.dataset.d);
+const limpiarDias = id => $(id).querySelectorAll('button').forEach(b=>b.classList.remove('on'));
 
 async function pintarPlan(){
   await cargarCliente(viewId);
@@ -868,6 +894,7 @@ async function pintarPlan(){
   $('cardEditCom').classList.toggle('hide', !edit);
 
   if(edit){
+    montarDias('diasRut'); montarDias('diasCom');
     [['rDia',cargarRutDia],['cDia',cargarComDia]].forEach(([id,fn])=>{
       const sel=$(id);
       if(!sel.options.length){
@@ -908,11 +935,14 @@ window.copiarRutina = async function(){
   const tit=$('rTit').value.trim();
   const ej=$('rEj').value.split('\n').map(x=>x.trim()).filter(Boolean);
   if(!ej.length){ flash('Escribe los ejercicios primero', true); return; }
-  if(!confirm('\u00bfPoner esta misma rutina los 7 d\u00edas?')) return;
-  const filas=DIAS_SEM.map((_,i)=>({cliente_id:viewId, dia_semana:i, titulo:tit, ejercicios:ej}));
+  const ds=diasMarcados('diasRut');
+  if(!ds.length){ flash('Marca a qu\u00e9 d\u00edas copiarla', true); return; }
+  if(!confirm('\u00bfCopiar esta rutina a: '+ds.map(i=>DIAS_SEM[i]).join(', ')+'?')) return;
+  const filas=ds.map(i=>({cliente_id:viewId, dia_semana:i, titulo:tit, ejercicios:ej}));
   const {error}=await sb.from('rutinas').upsert(filas,{onConflict:'cliente_id,dia_semana'});
   if(error){ flash('No se pudo copiar: '+error.message, true); return; }
-  await pintarPlan(); flash('Rutina copiada a los 7 d\u00edas \u2713');
+  await pintarPlan(); limpiarDias('diasRut');
+  flash('Rutina copiada a '+ds.length+' d\u00eda'+(ds.length>1?'s':'')+' \u2713');
 };
 
 const COM_IDS = {desayuno:'cDes', media_manana:'cMed', almuerzo:'cAlm',
@@ -945,10 +975,14 @@ window.borrarComida = async function(){
 };
 window.copiarSemana = async function(){
   const base=leerComida();
-  const filas=DIAS_SEM.map((_,i)=>({cliente_id:viewId, dia_semana:i, ...base}));
+  const ds=diasMarcados('diasCom');
+  if(!ds.length){ flash('Marca a qu\u00e9 d\u00edas copiarlo', true); return; }
+  if(!confirm('\u00bfCopiar este plan a: '+ds.map(i=>DIAS_SEM[i]).join(', ')+'?')) return;
+  const filas=ds.map(i=>({cliente_id:viewId, dia_semana:i, ...base}));
   const {error}=await sb.from('alimentacion').upsert(filas,{onConflict:'cliente_id,dia_semana'});
   if(error){ flash('No se pudo copiar: '+error.message, true); return; }
-  await pintarPlan(); flash('Plan copiado a los 7 d\u00edas \u2713');
+  await pintarPlan(); limpiarDias('diasCom');
+  flash('Plan copiado a '+ds.length+' d\u00eda'+(ds.length>1?'s':'')+' \u2713');
 };
 
 /* ================= ENTRENADOR ================= */
