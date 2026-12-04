@@ -328,7 +328,11 @@ async function arrancar(){
   if(!user){ $('login').classList.remove('hide'); $('app').classList.add('hide'); return; }
 
   const {data:p, error} = await sb.from('perfiles').select('*').eq('id',user.id).single();
-  if(error||!p){ flash('No se pudo cargar tu perfil', true); return; }
+  if(error||!p){
+    flash('Perfil: '+(error? (error.message||error.code||JSON.stringify(error)) : 'sin fila'), true);
+    console.log('ERROR PERFIL', error);
+    return;
+  }
   me = p;
 
   $('login').classList.add('hide');
