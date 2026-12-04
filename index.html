@@ -180,6 +180,10 @@
   .resumenMes{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);
               font-size:13px;color:var(--mut);line-height:1.6}
   .resumenMes b{color:var(--txt)}
+  .barHab{height:7px;background:#0a0f16;border-radius:99px;overflow:hidden;
+          border:1px solid var(--line);margin-bottom:2px}
+  .barHab>i{display:block;height:100%;width:0;background:var(--acc);transition:width .25s}
+  .hab b{font-size:14.5px}
   .ejItem{display:flex;align-items:center;gap:10px;padding:10px 11px;border:1px solid var(--line);
           border-radius:11px;margin-bottom:7px;background:var(--panel2)}
   .ejItem .n{width:22px;height:22px;border-radius:6px;background:#0a0f16;color:var(--mut);
@@ -701,7 +705,15 @@ async function cargarCliente(id){
   RETO = re.data||null;
   HABP = (hp.data && hp.data.items) ? hp.data.items : [];
   REG_HOY = DIAS.find(x=>x.fecha===hoyISO()) || null;
-  HOY = REG_HOY ? REG_HOY.habitos : HABP.map(h=>({...h, ok:false}));
+  const guardados = (REG_HOY && Array.isArray(REG_HOY.habitos)) ? REG_HOY.habitos : [];
+  if(HABP.length){
+    HOY = HABP.map(h=>{
+      const g = guardados.find(x=>x.n===h.n);
+      return {n:h.n, d:h.d||'', ok: g ? !!g.ok : false};
+    });
+  } else {
+    HOY = guardados.map(x=>({...x}));
+  }
   HECHA = (REG_HOY && REG_HOY.rutina_hecha) ? REG_HOY.rutina_hecha : [];
   COMH  = (REG_HOY && REG_HOY.comida_hecha) ? REG_HOY.comida_hecha : [];
 }
@@ -781,6 +793,16 @@ function totalEjerciciosHoy(){
   return (r && r.ejercicios) ? r.ejercicios.length : 0;
 }
 function cum(){
+  const ok=HOY.filter(x=>x.ok).length;
+  const b=$('barHab'), c=$('contHab');
+  if(HOY.length){
+    b.style.width=Math.round(ok/HOY.length*100)+'%';
+    c.textContent=ok+' de '+HOY.length+' h\u00e1bitos cumplidos';
+    $('barHab').parentElement.classList.remove('hide');
+  } else {
+    b.style.width='0'; c.textContent='';
+    $('barHab').parentElement.classList.add('hide');
+  }
   if(!HOY.length && !totalEjerciciosHoy() && !comidasHoy()){
     $('sCum').textContent='\u2014'; return; }
   $('sCum').textContent=pctDia()+'%';
