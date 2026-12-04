@@ -133,6 +133,9 @@
          padding:9px;margin-top:8px;font-size:13px}
   .coach b{color:var(--acc);display:block;font-size:11px;text-transform:uppercase;
            letter-spacing:.4px;margin-bottom:3px}
+  .photo .del{position:absolute;top:6px;right:6px;background:rgba(0,0,0,.72);
+       border:1px solid #4a1f1f;color:#ff8f8f;border-radius:8px;padding:3px 8px;
+       font-size:11px;font-weight:700;cursor:pointer;z-index:2}
   .load{text-align:center;color:var(--mut);padding:40px 0;font-size:14px}
 </style>
 </head>
@@ -689,10 +692,24 @@ function reducir(file){
 async function pintarFotos(){ await cargarCliente(viewId); pintarFotosUI(); }
 function pintarFotosUI(){
   [['antes','fAntes','ANTES'],['hoy','fHoy','HOY']].forEach(([k,id,lb])=>{
-    $(id).innerHTML = FOT[k]
+    const el=$(id);
+    el.innerHTML = FOT[k]
       ? '<b>'+lb+'</b><img src="'+FOT[k]+'">'
       : '<b>'+lb+'</b><span>'+(esMio?'Toca para subir':'Sin foto')+'</span>';
+    if(FOT[k] && esMio){
+      const b=document.createElement('button');
+      b.className='del'; b.textContent='Quitar';
+      b.onclick=e=>{ e.stopPropagation(); borrarFoto(k,lb); };
+      el.appendChild(b);
+    }
   });
+}
+async function borrarFoto(slot,lb){
+  if(!confirm('\u00bfQuitar la foto de '+lb+'? No se puede deshacer.')) return;
+  const {error}=await sb.from('fotos').delete()
+    .eq('cliente_id',viewId).eq('slot',slot);
+  if(error){ flash('No se pudo quitar: '+error.message, true); return; }
+  delete FOT[slot]; pintarFotosUI(); flash('Foto eliminada');
 }
 
 /* ================= PLAN (rutina + comida) ================= */
