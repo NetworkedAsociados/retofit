@@ -110,6 +110,16 @@
   #login .mark span{color:var(--acc)}
   #login .lema{text-align:center;color:var(--mut);font-size:13px;margin-bottom:24px}
   .back{background:none;border:0;color:var(--acc);font-size:13px;cursor:pointer;padding:0;margin-bottom:10px}
+  .tabs{display:flex;gap:6px;background:var(--panel2);border:1px solid var(--line);
+        border-radius:12px;padding:4px;margin-bottom:12px}
+  .tabs button{flex:1;border:0;background:transparent;color:var(--mut);font-size:13px;
+               font-weight:700;padding:9px;border-radius:9px;cursor:pointer}
+  .tabs button.on{background:var(--acc);color:#04231a}
+  .comida{border:1px solid var(--line);background:var(--panel2);border-radius:12px;
+          padding:11px;margin-bottom:8px}
+  .comida b{display:block;font-size:12px;color:var(--acc);text-transform:uppercase;
+            letter-spacing:.4px;margin-bottom:4px}
+  .comida div{font-size:14px;white-space:pre-wrap;line-height:1.5}
   .load{text-align:center;color:var(--mut);padding:40px 0;font-size:14px}
 </style>
 </head>
@@ -202,21 +212,48 @@
     <input type="file" accept="image/*" id="fileIn" class="hide">
   </section>
 
-  <section id="s-rutina" class="hide">
+  <section id="s-plan" class="hide">
     <button class="back hide" id="volver4" onclick="volverClientes()">← Volver a clientes</button>
-    <div class="card">
-      <h3>Rutina de hoy · <span id="diaSem"></span></h3>
-      <div id="rutList"></div>
+    <div class="tabs">
+      <button id="tbRut" class="on" onclick="subPlan('rut')">Rutina</button>
+      <button id="tbCom" onclick="subPlan('com')">Comida</button>
     </div>
-    <div class="card" id="cardEditRut">
-      <h3>Editar la rutina</h3>
-      <label>Día de la semana</label>
-      <select id="rDia" onchange="cargarRutDia()"></select>
-      <div style="margin-top:10px"><label>Título</label>
-      <input id="rTit" placeholder="Pecho y tríceps"></div>
-      <div style="margin-top:10px"><label>Ejercicios (uno por línea)</label>
-      <textarea id="rEj" placeholder="Press banca 4x10&#10;Fondos 3x12"></textarea></div>
-      <button class="btn" onclick="guardarRutina()">Guardar rutina</button>
+
+    <div id="pane-rut">
+      <div class="card">
+        <h3>Rutina de hoy · <span id="diaSem"></span></h3>
+        <div id="rutList"></div>
+      </div>
+      <div class="card" id="cardEditRut">
+        <h3>Editar la rutina</h3>
+        <label>Día de la semana</label>
+        <select id="rDia" onchange="cargarRutDia()"></select>
+        <div style="margin-top:10px"><label>Título</label>
+        <input id="rTit" placeholder="Pecho y tríceps"></div>
+        <div style="margin-top:10px"><label>Ejercicios (uno por línea)</label>
+        <textarea id="rEj" placeholder="Press banca 4x10&#10;Fondos 3x12"></textarea></div>
+        <button class="btn" onclick="guardarRutina()">Guardar rutina</button>
+      </div>
+    </div>
+
+    <div id="pane-com" class="hide">
+      <div class="card">
+        <h3>Comida de hoy · <span id="diaSem2"></span></h3>
+        <div id="comList"></div>
+      </div>
+      <div class="card" id="cardEditCom">
+        <h3>Editar el plan de comida</h3>
+        <label>Día de la semana</label>
+        <select id="cDia" onchange="cargarComDia()"></select>
+        <div style="margin-top:10px"><label>Desayuno</label><textarea id="cDes" style="min-height:60px"></textarea></div>
+        <div style="margin-top:10px"><label>Media mañana</label><textarea id="cMed" style="min-height:60px"></textarea></div>
+        <div style="margin-top:10px"><label>Almuerzo</label><textarea id="cAlm" style="min-height:60px"></textarea></div>
+        <div style="margin-top:10px"><label>Onces</label><textarea id="cOnc" style="min-height:60px"></textarea></div>
+        <div style="margin-top:10px"><label>Cena</label><textarea id="cCen" style="min-height:60px"></textarea></div>
+        <div style="margin-top:10px"><label>Notas</label><textarea id="cNot" style="min-height:60px" placeholder="Suplementos, agua, qué evitar..."></textarea></div>
+        <button class="btn" onclick="guardarComida()">Guardar este día</button>
+        <button class="btn sec" onclick="copiarSemana()">Copiar a toda la semana</button>
+      </div>
     </div>
   </section>
 
@@ -297,7 +334,7 @@ const HAB_DEF = [
 const DIAS_SEM = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
 
 let me=null, lic=null, vista=null, viewId=null, viewNom='', esMio=true;
-let MED=[], DIAS=[], FOT={}, RUT={}, RETO=null, HOY=[];
+let MED=[], DIAS=[], FOT={}, RUT={}, COM={}, RETO=null, HOY=[];
 
 const $ = id => document.getElementById(id);
 const hoyISO = () => new Date().toLocaleDateString('sv-SE');
@@ -353,7 +390,7 @@ function construirNav(){
   if(me.rol==='entrenador'){
     tabs=[['clientes','👥','Clientes'],['retos','📋','Retos']];
   } else {
-    tabs=[['inicio','🏠','Inicio'],['medidas','⚖️','Medidas'],['fotos','📸','Fotos'],['rutina','💪','Rutina']];
+    tabs=[['inicio','🏠','Inicio'],['medidas','⚖️','Medidas'],['fotos','📸','Fotos'],['plan','📋','Plan']];
     if(me.rol==='dueno') tabs.push(['dueno','👑','Dueño']);
   }
   tabs.forEach(([id,ic,lb],i)=>{
@@ -366,7 +403,7 @@ function construirNav(){
 }
 
 function ir(s,b){
-  ['inicio','medidas','fotos','rutina','clientes','retos','dueno']
+  ['inicio','medidas','fotos','plan','clientes','retos','dueno']
     .forEach(x=>$('s-'+x).classList.toggle('hide', x!==s));
   document.querySelectorAll('#nav button').forEach(x=>x.className='');
   if(b) b.className = 'on'+(s==='dueno'?' g':'');
@@ -379,23 +416,25 @@ function ir(s,b){
     if(s==='inicio') pintarInicio();
     if(s==='medidas') pintarMedidas();
     if(s==='fotos') pintarFotos();
-    if(s==='rutina') pintarRutina();
+    if(s==='plan') pintarPlan();
   }
   [1,2,3,4].forEach(n=>$('volver'+n).classList.toggle('hide', esMio));
 }
 
 /* ================= CARGA DE DATOS ================= */
 async function cargarCliente(id){
-  const [m,d,f,r,re] = await Promise.all([
+  const [m,d,f,r,re,al] = await Promise.all([
     sb.from('medidas').select('*').eq('cliente_id',id).order('fecha'),
     sb.from('dias').select('*').eq('cliente_id',id).order('fecha'),
     sb.from('fotos').select('*').eq('cliente_id',id),
     sb.from('rutinas').select('*').eq('cliente_id',id),
-    sb.from('retos').select('*').eq('cliente_id',id).eq('activo',true).maybeSingle()
+    sb.from('retos').select('*').eq('cliente_id',id).eq('activo',true).maybeSingle(),
+    sb.from('alimentacion').select('*').eq('cliente_id',id)
   ]);
   MED = m.data||[]; DIAS = d.data||[];
   FOT = {}; (f.data||[]).forEach(x=>FOT[x.slot]=x.datos);
   RUT = {}; (r.data||[]).forEach(x=>RUT[x.dia_semana]=x);
+  COM = {}; (al.data||[]).forEach(x=>COM[x.dia_semana]=x);
   RETO = re.data||null;
   const hoy = DIAS.find(x=>x.fecha===hoyISO());
   HOY = hoy ? hoy.habitos : HAB_DEF.map(h=>({...h, ok:false}));
@@ -545,35 +584,62 @@ function pintarFotosUI(){
   });
 }
 
-/* ================= RUTINA ================= */
-async function pintarRutina(){
+/* ================= PLAN (rutina + comida) ================= */
+window.subPlan = function(k){
+  $('tbRut').className = k==='rut'?'on':'';
+  $('tbCom').className = k==='com'?'on':'';
+  $('pane-rut').classList.toggle('hide', k!=='rut');
+  $('pane-com').classList.toggle('hide', k!=='com');
+};
+
+const puedeEditarPlan = () => me.rol==='entrenador' || me.rol==='dueno';
+
+async function pintarPlan(){
   await cargarCliente(viewId);
   const hoy=(new Date().getDay()+6)%7;
   $('diaSem').textContent=DIAS_SEM[hoy];
-  const r=RUT[hoy];
-  const l=$('rutList');
-  if(!r || !r.ejercicios.length){
-    l.innerHTML='<div class="sub">Todavía no hay rutina para este día.</div>';
+  $('diaSem2').textContent=DIAS_SEM[hoy];
+
+  // --- rutina de hoy ---
+  const r=RUT[hoy], l=$('rutList');
+  if(!r || !r.ejercicios || !r.ejercicios.length){
+    l.innerHTML='<div class="sub">Todav\u00eda no hay rutina para este d\u00eda.</div>';
   } else {
     l.innerHTML='<div style="font-weight:700;margin-bottom:10px;font-size:16px">'+(r.titulo||'')+'</div>'+
       r.ejercicios.map(e=>'<div class="hab'+(esMio?'':' flat')+'" onclick="this.classList.toggle(\'ok\')">'+
-        '<div class="chk">✓</div><div><b>'+e+'</b></div></div>').join('');
+        '<div class="chk">\u2713</div><div><b>'+e+'</b></div></div>').join('');
   }
-  const puedeEditar = me.rol==='entrenador' || (me.rol==='dueno');
-  $('cardEditRut').classList.toggle('hide', !puedeEditar);
-  if(puedeEditar){
-    const sel=$('rDia');
-    if(!sel.options.length){
-      DIAS_SEM.forEach((d,i)=>sel.innerHTML+='<option value="'+i+'">'+d+'</option>');
-      sel.value=hoy;
-    }
-    cargarRutDia();
+
+  // --- comida de hoy ---
+  const c=COM[hoy], cl=$('comList');
+  const campos=[['Desayuno','desayuno'],['Media ma\u00f1ana','media_manana'],['Almuerzo','almuerzo'],
+                ['Onces','onces'],['Cena','cena'],['Notas','notas']];
+  const llenos = c ? campos.filter(([,k])=>(c[k]||'').trim()) : [];
+  cl.innerHTML = llenos.length
+    ? llenos.map(([lb,k])=>'<div class="comida"><b>'+lb+'</b><div>'+esc(c[k])+'</div></div>').join('')
+    : '<div class="sub">Todav\u00eda no hay plan de comida para este d\u00eda.</div>';
+
+  // --- editores ---
+  const edit=puedeEditarPlan();
+  $('cardEditRut').classList.toggle('hide', !edit);
+  $('cardEditCom').classList.toggle('hide', !edit);
+  if(edit){
+    [['rDia',cargarRutDia],['cDia',cargarComDia]].forEach(([id,fn])=>{
+      const sel=$(id);
+      if(!sel.options.length){
+        DIAS_SEM.forEach((d,i)=>sel.innerHTML+='<option value="'+i+'">'+d+'</option>');
+        sel.value=hoy;
+      }
+      fn();
+    });
   }
 }
+const esc = t => String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
 window.cargarRutDia = function(){
   const i=+$('rDia').value, r=RUT[i];
-  $('rTit').value = r ? r.titulo : '';
-  $('rEj').value = r ? r.ejercicios.join('\n') : '';
+  $('rTit').value = r ? (r.titulo||'') : '';
+  $('rEj').value = r && r.ejercicios ? r.ejercicios.join('\n') : '';
 };
 window.guardarRutina = async function(){
   const i=+$('rDia').value;
@@ -581,8 +647,34 @@ window.guardarRutina = async function(){
   const {error}=await sb.from('rutinas').upsert(
     {cliente_id:viewId, dia_semana:i, titulo:$('rTit').value.trim(), ejercicios:ej},
     {onConflict:'cliente_id,dia_semana'});
-  if(error){ flash('No se pudo guardar', true); return; }
-  await pintarRutina(); flash('Rutina guardada ✓');
+  if(error){ flash('No se pudo guardar: '+error.message, true); return; }
+  await pintarPlan(); flash('Rutina de '+DIAS_SEM[i]+' guardada \u2713');
+};
+
+const COM_IDS = {desayuno:'cDes', media_manana:'cMed', almuerzo:'cAlm',
+                 onces:'cOnc', cena:'cCen', notas:'cNot'};
+window.cargarComDia = function(){
+  const c=COM[+$('cDia').value]||{};
+  for(const k in COM_IDS) $(COM_IDS[k]).value = c[k]||'';
+};
+function leerComida(){
+  const o={}; for(const k in COM_IDS) o[k]=$(COM_IDS[k]).value.trim(); return o;
+}
+window.guardarComida = async function(){
+  const i=+$('cDia').value;
+  const {error}=await sb.from('alimentacion').upsert(
+    {cliente_id:viewId, dia_semana:i, ...leerComida()},
+    {onConflict:'cliente_id,dia_semana'});
+  if(error){ flash('No se pudo guardar: '+error.message, true); return; }
+  await pintarPlan(); $('cDia').value=i; cargarComDia();
+  flash('Comida de '+DIAS_SEM[i]+' guardada \u2713');
+};
+window.copiarSemana = async function(){
+  const base=leerComida();
+  const filas=DIAS_SEM.map((_,i)=>({cliente_id:viewId, dia_semana:i, ...base}));
+  const {error}=await sb.from('alimentacion').upsert(filas,{onConflict:'cliente_id,dia_semana'});
+  if(error){ flash('No se pudo copiar: '+error.message, true); return; }
+  await pintarPlan(); flash('Plan copiado a los 7 d\u00edas \u2713');
 };
 
 /* ================= ENTRENADOR ================= */
@@ -618,7 +710,7 @@ async function cargarClientes(){
 function abrirCliente(c){
   viewId=c.id; viewNom=c.nombre; esMio=false;
   $('nav').innerHTML='';
-  [['inicio','🏠','Inicio'],['medidas','⚖️','Medidas'],['fotos','📸','Fotos'],['rutina','💪','Rutina']]
+  [['inicio','🏠','Inicio'],['medidas','⚖️','Medidas'],['fotos','📸','Fotos'],['plan','📋','Plan']]
     .forEach(([id,ic,lb],i)=>{
       const b=document.createElement('button');
       b.innerHTML='<i>'+ic+'</i>'+lb; b.onclick=()=>ir(id,b);
