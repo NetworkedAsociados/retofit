@@ -142,6 +142,9 @@
   .mini img{width:100%;height:100%;object-fit:cover;display:block}
   .mini span{position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,.7);
              font-size:10px;text-align:center;padding:3px}
+  .aviso{background:#2b2210;border:1px solid #4a3a10;color:#ffd79a;border-radius:10px;
+         padding:10px;font-size:12.5px;line-height:1.5}
+  .pista{font-size:11px;color:var(--mut);margin-top:3px;line-height:1.35}
   .load{text-align:center;color:var(--mut);padding:40px 0;font-size:14px}
 </style>
 </head>
@@ -224,28 +227,41 @@
     </div>
     <div class="card" id="cardMed">
       <h3>Registrar medidas</h3>
-      <div class="grid2">
-        <div><label>Peso (kg)</label><input id="mPeso" type="number" step="0.1"></div>
-        <div><label>Cintura (cm)</label><input id="mCint" type="number" step="0.5"></div>
-        <div><label>Pecho (cm)</label><input id="mPech" type="number" step="0.5"></div>
-        <div><label>Brazo (cm)</label><input id="mBraz" type="number" step="0.5"></div>
-        <div><label>Pierna (cm)</label><input id="mPier" type="number" step="0.5"></div>
-        <div><label>Cadera (cm)</label><input id="mCad" type="number" step="0.5"></div>
+      <div class="aviso">&#9888;&#65039; T&oacute;matelas <b>en ayunas y sin haber entrenado</b>, siempre igual.</div>
+      <div style="margin-top:12px"><label>Peso (kg)</label><input id="mPeso" type="number" step="0.1"></div>
+      <div class="grid2" style="margin-top:10px">
+        <div><label>Abdomen alto (cm)</label><input id="mAbA" type="number" step="0.5">
+          <div class="pista">2 dedos arriba del ombligo</div></div>
+        <div><label>Abdomen bajo (cm)</label><input id="mAbB" type="number" step="0.5">
+          <div class="pista">2 dedos debajo del ombligo</div></div>
+        <div><label>Brazo (cm)</label><input id="mBraz" type="number" step="0.5">
+          <div class="pista">En flexi&oacute;n</div></div>
+        <div><label>Gl&uacute;teos (cm)</label><input id="mGlu" type="number" step="0.5">
+          <div class="pista">La parte m&aacute;s protuberante</div></div>
+        <div><label>Pierna (cm)</label><input id="mPier" type="number" step="0.5">
+          <div class="pista">Muslo, parte m&aacute;s protuberante</div></div>
+        <div><label>Pantorrilla (cm)</label><input id="mPan" type="number" step="0.5">
+          <div class="pista">La parte m&aacute;s protuberante</div></div>
       </div>
       <button class="btn" id="bMed" onclick="guardarMedidas()">Guardar medidas</button>
     </div>
     <div class="card">
       <h3>Historial</h3>
-      <table><thead><tr><th>Fecha</th><th>Peso</th><th>Cintura</th></tr></thead>
+      <table><thead><tr><th>Fecha</th><th>Peso</th><th>Abd. alto</th><th>Abd. bajo</th></tr></thead>
       <tbody id="histBody"></tbody></table>
     </div>
   </section>
 
   <section id="s-fotos" class="hide">
     <button class="back hide" onclick="volverClientes()">&larr; Volver a clientes</button>
+    <div class="tabs">
+      <button id="agFrente" class="on" onclick="setAngulo('frente')">Frente</button>
+      <button id="agEspalda" onclick="setAngulo('espalda')">Espalda</button>
+      <button id="agPerfil" onclick="setAngulo('perfil')">Perfil</button>
+    </div>
     <div class="card">
-      <h3>Comparaci&oacute;n</h3>
-      <div class="grid2">
+      <div class="aviso">&#9888;&#65039; Fotos de cuerpo completo, <b>en ayunas y sin haber entrenado</b>.</div>
+      <div class="grid2" style="margin-top:12px">
         <div class="photo" id="fAntes" onclick="subirAntes()"></div>
         <div class="photo" id="fComp"></div>
       </div>
@@ -253,8 +269,8 @@
       <button class="btn" id="bSubir" onclick="subirProgreso()">Subir la foto de hoy</button>
     </div>
     <div class="card">
-      <h3>Todas tus fotos</h3>
-      <div class="sub" id="lineaVacia">A&uacute;n no has subido fotos de progreso.</div>
+      <h3>Todas las fotos de este &aacute;ngulo</h3>
+      <div class="sub" id="lineaVacia">A&uacute;n no hay fotos de progreso aqu&iacute;.</div>
       <div class="grid3" id="linea"></div>
     </div>
     <input type="file" accept="image/*" id="fileIn" class="hide">
@@ -371,7 +387,7 @@ const TABS_CLI = [['inicio','\ud83c\udfe0','Inicio'],['medidas','\u2696\ufe0f','
 const DIAS_SEM = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
 
 let me=null, lic=null, vista=null, viewId=null, viewNom='', esMio=true;
-let MED=[], DIAS=[], FOT={}, ANTES=null, PROG=[], SEL=0, RUT={}, COM={}, RETO=null, HOY=[], REG_HOY=null, HABP=[];
+let MED=[], DIAS=[], FOT={}, ANTES=null, PROG=[], SEL=0, FOTOS=[], ANG='frente', RUT={}, COM={}, RETO=null, HOY=[], REG_HOY=null, HABP=[];
 
 const $ = id => document.getElementById(id);
 const esc = t => String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
@@ -478,10 +494,8 @@ async function cargarCliente(id){
     sb.from('habitos_plan').select('*').eq('cliente_id',id).maybeSingle()
   ]);
   MED = m.data||[]; DIAS = d.data||[];
-  const fs=(f.data||[]);
-  ANTES = fs.find(x=>x.slot==='antes') || null;
-  PROG  = fs.filter(x=>x.slot==='progreso').sort((a,b)=>a.fecha<b.fecha?-1:1);
-  SEL = PROG.length-1;
+  FOTOS = f.data||[];
+  filtrarAngulo();
   RUT = {}; (r.data||[]).forEach(x=>RUT[x.dia_semana]=x);
   COM = {}; (al.data||[]).forEach(x=>COM[x.dia_semana]=x);
   RETO = re.data||null;
@@ -655,9 +669,11 @@ function chart(){
 const fmt = f => new Date(f+'T00:00:00').toLocaleDateString('es-CO',{day:'2-digit',month:'short'});
 function hist(){
   const b=$('histBody'); b.innerHTML='';
-  if(!MED.length){ b.innerHTML='<tr><td colspan="3" style="color:#8b98a8">Sin registros</td></tr>'; return; }
+  if(!MED.length){ b.innerHTML='<tr><td colspan="4" style="color:#8b98a8">Sin registros</td></tr>'; return; }
+  const v=n=>(n===null||n===undefined)?'\u2014':n;
   [...MED].reverse().forEach(x=>{
-    b.innerHTML+='<tr><td>'+fmt(x.fecha)+'</td><td>'+(x.peso??'—')+' kg</td><td>'+(x.cintura??'—')+' cm</td></tr>';
+    b.innerHTML+='<tr><td>'+fmt(x.fecha)+'</td><td>'+v(x.peso)+'</td><td>'+
+      v(x.abdomen_alto)+'</td><td>'+v(x.abdomen_bajo)+'</td></tr>';
   });
 }
 window.guardarMedidas = async function(){
@@ -667,10 +683,11 @@ window.guardarMedidas = async function(){
   $('bMed').disabled=true;
   const {error}=await sb.from('medidas').insert({
     cliente_id:viewId, fecha:hoyISO(), peso,
-    cintura:g('mCint'), pecho:g('mPech'), brazo:g('mBraz'), pierna:g('mPier'), cadera:g('mCad')});
+    abdomen_alto:g('mAbA'), abdomen_bajo:g('mAbB'), brazo:g('mBraz'),
+    gluteos:g('mGlu'), pierna:g('mPier'), pantorrilla:g('mPan')});
   $('bMed').disabled=false;
   if(error){ flash('No se pudo guardar', true); return; }
-  ['mPeso','mCint','mPech','mBraz','mPier','mCad'].forEach(i=>$(i).value='');
+  ['mPeso','mAbA','mAbB','mBraz','mGlu','mPier','mPan'].forEach(i=>$(i).value='');
   await cargarCliente(viewId); chart(); hist();
   flash('Medidas guardadas ✓');
 };
@@ -686,9 +703,11 @@ $('fileIn').addEventListener('change', async e=>{
   let error;
   if(destino==='antes'){
     if(ANTES) ({error} = await sb.from('fotos').update({datos:b64, fecha:hoyISO()}).eq('id',ANTES.id));
-    else      ({error} = await sb.from('fotos').insert({cliente_id:viewId, slot:'antes', datos:b64, fecha:hoyISO()}));
+    else      ({error} = await sb.from('fotos').insert(
+                 {cliente_id:viewId, slot:'antes', angulo:ANG, datos:b64, fecha:hoyISO()}));
   } else {
-    ({error} = await sb.from('fotos').insert({cliente_id:viewId, slot:'progreso', datos:b64, fecha:hoyISO()}));
+    ({error} = await sb.from('fotos').insert(
+       {cliente_id:viewId, slot:'progreso', angulo:ANG, datos:b64, fecha:hoyISO()}));
   }
   if(error){ flash('No se pudo subir: '+error.message, true); return; }
   await cargarCliente(viewId); pintarFotosUI(); flash('Foto guardada \u2713');
@@ -719,13 +738,13 @@ function pintarFotosUI(){
   const a=$('fAntes');
   a.innerHTML = ANTES
     ? '<b>ANTES \u00b7 '+fmt(ANTES.fecha)+'</b><img src="'+ANTES.datos+'">'
-    : '<b>ANTES</b><span>'+(esMio?'Toca para subir tu foto del d\u00eda 1':'Sin foto')+'</span>';
+    : '<b>ANTES</b><span>'+(esMio?'Toca para subir tu foto '+NOM_ANG[ANG]+' del d\u00eda 1':'Sin foto')+'</span>';
   if(ANTES && esMio) a.appendChild(botonQuitar(ANTES.id,'la foto de Antes'));
 
   // --- comparacion ---
   const c=$('fComp');
   if(SEL<0 || !PROG.length){
-    c.innerHTML='<b>HOY</b><span>'+(esMio?'Sube tu primera foto de progreso':'Sin fotos')+'</span>';
+    c.innerHTML='<b>HOY</b><span>'+(esMio?'Sube tu foto '+NOM_ANG[ANG]:'Sin fotos')+'</span>';
     c.onclick = esMio ? window.subirProgreso : null;
     $('compLbl').textContent='';
   } else {
@@ -750,6 +769,7 @@ function pintarFotosUI(){
     l.appendChild(d);
   });
 
+  $('bSubir').textContent='Subir la foto de hoy '+NOM_ANG[ANG];
   $('bSubir').classList.toggle('hide', !esMio);
 }
 
@@ -767,6 +787,20 @@ function botonQuitar(id, que){
 }
 
 const dias = (a,b) => Math.round((new Date(b)-new Date(a))/86400000);
+
+function filtrarAngulo(){
+  ANTES = FOTOS.find(x=>x.slot==='antes' && (x.angulo||'frente')===ANG) || null;
+  PROG  = FOTOS.filter(x=>x.slot==='progreso' && (x.angulo||'frente')===ANG)
+               .sort((a,b)=>a.fecha<b.fecha?-1:1);
+  SEL = PROG.length-1;
+}
+window.setAngulo = function(a){
+  ANG=a;
+  ['frente','espalda','perfil'].forEach(x=>
+    $('ag'+x[0].toUpperCase()+x.slice(1)).className = x===a?'on':'');
+  filtrarAngulo(); pintarFotosUI();
+};
+const NOM_ANG = {frente:'de frente', espalda:'de espaldas', perfil:'de perfil'};
 
 /* ================= PLAN (rutina + comida) ================= */
 const puedeEditarPlan = () => !esMio;
