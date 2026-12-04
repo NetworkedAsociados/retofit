@@ -179,6 +179,15 @@
   .resumenMes{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);
               font-size:13px;color:var(--mut);line-height:1.6}
   .resumenMes b{color:var(--txt)}
+  .comidaChk{display:flex;align-items:flex-start;gap:10px;padding:11px;border:1px solid var(--line);
+             border-radius:12px;margin-bottom:8px;background:var(--panel2);cursor:pointer}
+  .comidaChk.flat{cursor:default}
+  .comidaChk.ok{border-color:var(--acc);background:#0f2a21}
+  .comidaChk .chk{margin-top:1px}
+  .comidaChk.ok .chk{background:var(--acc);border-color:var(--acc);color:#04231a}
+  .comidaChk b{display:block;font-size:12px;color:var(--acc);text-transform:uppercase;
+               letter-spacing:.4px;margin-bottom:4px}
+  .comidaChk>div>div{font-size:14px;white-space:pre-wrap;line-height:1.5}
   .load{text-align:center;color:var(--mut);padding:40px 0;font-size:14px}
 </style>
 </head>
@@ -474,20 +483,44 @@ const TABS_CLI = [['inicio','\ud83c\udfe0','Inicio'],['medidas','\u2696\ufe0f','
 const DIAS_SEM = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
 
 let me=null, lic=null, vista=null, viewId=null, viewNom='', esMio=true;
-let PLAS=[], MED=[], DIAS=[], FOT={}, ANTES=null, PROG=[], SEL=0, FOTOS=[], ANG='frente', RUT={}, COM={}, RETO=null, HOY=[], REG_HOY=null, HABP=[], HECHA=[];
+let PLAS=[], MED=[], DIAS=[], FOT={}, ANTES=null, PROG=[], SEL=0, FOTOS=[], ANG='frente', RUT={}, COM={}, RETO=null, HOY=[], REG_HOY=null, HABP=[], HECHA=[], COMH=[];
 
 const $ = id => document.getElementById(id);
 function contarRut(total){
   const c=$('rutCont');
   if(c) c.textContent = HECHA.length+' de '+total+' ejercicios hechos';
 }
+function comidasHoy(){
+  const c=COM[(new Date().getDay()+6)%7];
+  if(!c) return 0;
+  return ['desayuno','media_manana','almuerzo','onces','cena']
+    .filter(k=>(c[k]||'').trim()).length;
+}
+function contarCom(total){
+  const c=$('comCont');
+  if(c) c.textContent = COMH.length+' de '+total+' comidas cumplidas';
+}
+async function marcarComida(k, el, total){
+  if(COMH.includes(k)) COMH = COMH.filter(x=>x!==k);
+  else COMH = [...COMH, k];
+  el.classList.toggle('ok');
+  contarCom(total);
+  const {error}=await sb.from('dias').upsert(
+    {cliente_id:viewId, fecha:hoyISO(), habitos:HOY, cumplimiento:pctDia(),
+     rutina_hecha:HECHA, comida_hecha:COMH},
+    {onConflict:'cliente_id,fecha'});
+  if(error){ flash('No se guard\u00f3: '+error.message, true); return; }
+  await cargarCliente(viewId);
+}
+
 async function marcarEjercicio(e, el){
   if(HECHA.includes(e)) HECHA = HECHA.filter(x=>x!==e);
   else HECHA = [...HECHA, e];
   el.classList.toggle('ok');
   contarRut(totalEjerciciosHoy());
   const {error}=await sb.from('dias').upsert(
-    {cliente_id:viewId, fecha:hoyISO(), habitos:HOY, cumplimiento:pctDia(), rutina_hecha:HECHA},
+    {cliente_id:viewId, fecha:hoyISO(), habitos:HOY, cumplimiento:pctDia(),
+     rutina_hecha:HECHA, comida_hecha:COMH},
     {onConflict:'cliente_id,fecha'});
   if(error){ flash('No se guard\u00f3: '+error.message, true); return; }
   await cargarCliente(viewId);
@@ -606,6 +639,7 @@ async function cargarCliente(id){
   REG_HOY = DIAS.find(x=>x.fecha===hoyISO()) || null;
   HOY = REG_HOY ? REG_HOY.habitos : HABP.map(h=>({...h, ok:false}));
   HECHA = (REG_HOY && REG_HOY.rutina_hecha) ? REG_HOY.rutina_hecha : [];
+  COMH  = (REG_HOY && REG_HOY.comida_hecha) ? REG_HOY.comida_hecha : [];
 }
 
 /* ================= INICIO ================= */
@@ -671,6 +705,8 @@ function pctDia(){
   if(HOY.length) partes.push(HOY.filter(x=>x.ok).length/HOY.length);
   const tot=totalEjerciciosHoy();
   if(tot) partes.push(HECHA.length/tot);
+  const tc=comidasHoy();
+  if(tc) partes.push(COMH.length/tc);
   if(!partes.length) return 0;
   return Math.round(partes.reduce((a,b)=>a+b,0)/partes.length*100);
 }
@@ -679,8 +715,8 @@ function totalEjerciciosHoy(){
   return (r && r.ejercicios) ? r.ejercicios.length : 0;
 }
 function cum(){
-  const tot=totalEjerciciosHoy();
-  if(!HOY.length && !tot){ $('sCum').textContent='\u2014'; return; }
+  if(!HOY.length && !totalEjerciciosHoy() && !comidasHoy()){
+    $('sCum').textContent='\u2014'; return; }
   $('sCum').textContent=pctDia()+'%';
 }
 window.guardarDia = async function(){
@@ -688,7 +724,7 @@ window.guardarDia = async function(){
   const pct=pctDia();
   const {error}=await sb.from('dias').upsert(
     {cliente_id:viewId, fecha:hoyISO(), habitos:HOY, cumplimiento:pct,
-     rutina_hecha:HECHA, resumen:$('dResumen').value.trim()},
+     rutina_hecha:HECHA, comida_hecha:COMH, resumen:$('dResumen').value.trim()},
     {onConflict:'cliente_id,fecha'});
   if(error){ flash('No se pudo guardar', true); return; }
   await cargarCliente(viewId);
@@ -765,6 +801,12 @@ function pintarDetalle(){
   const rh=r.rutina_hecha||[];
   if(rh.length) h+='<div class="coach" style="background:#111a24;border-color:#263040">'+
     '<b style="color:#8b98a8">Rutina que marc\u00f3</b>'+rh.map(esc).join(' \u00b7 ')+'</div>';
+  const NC={desayuno:'Desayuno',media_manana:'Media ma\u00f1ana',almuerzo:'Almuerzo',
+            onces:'Onces',cena:'Cena'};
+  const ch=r.comida_hecha||[];
+  if(ch.length) h+='<div class="coach" style="background:#111a24;border-color:#263040">'+
+    '<b style="color:#8b98a8">Comidas que cumpli\u00f3</b>'+
+    ch.map(k=>NC[k]||k).join(' \u00b7 ')+'</div>';
   h+= r.resumen ? '<p style="margin:10px 0 0;white-space:pre-wrap;line-height:1.5">'+esc(r.resumen)+'</p>'
                 : '<p style="margin:10px 0 0;color:#8b98a8">Sin resumen escrito.</p>';
   if(r.comentario) h+='<div class="coach"><b>Entrenador</b>'+esc(r.comentario)+'</div>';
@@ -1024,11 +1066,28 @@ async function pintarPlan(){
   // --- comida de hoy ---
   const c=COM[hoy], cl=$('comList');
   const campos=[['Desayuno','desayuno'],['Media ma\u00f1ana','media_manana'],['Almuerzo','almuerzo'],
-                ['Onces','onces'],['Cena','cena'],['Notas','notas']];
+                ['Onces','onces'],['Cena','cena']];
   const llenos = c ? campos.filter(([,k])=>(c[k]||'').trim()) : [];
-  cl.innerHTML = llenos.length
-    ? llenos.map(([lb,k])=>'<div class="comida"><b>'+lb+'</b><div>'+esc(c[k])+'</div></div>').join('')
-    : '<div class="sub">Todav\u00eda no hay plan de comida para este d\u00eda.</div>';
+  cl.innerHTML='';
+  if(!llenos.length){
+    cl.innerHTML='<div class="sub">Todav\u00eda no hay plan de comida para este d\u00eda.</div>';
+  } else {
+    const cont=document.createElement('div');
+    cont.className='sub'; cont.id='comCont'; cont.style.marginBottom='10px';
+    cl.appendChild(cont);
+    llenos.forEach(([lb,k])=>{
+      const d=document.createElement('div');
+      d.className='comidaChk'+(COMH.includes(k)?' ok':'')+(esMio?'':' flat');
+      d.innerHTML='<div class="chk">\u2713</div><div style="flex:1"><b>'+lb+'</b>'+
+                  '<div>'+esc(c[k])+'</div></div>';
+      if(esMio) d.onclick=()=>marcarComida(k,d,llenos.length);
+      cl.appendChild(d);
+    });
+    contarCom(llenos.length);
+    if(c && (c.notas||'').trim())
+      cl.insertAdjacentHTML('beforeend','<div class="comida" style="margin-top:4px">'+
+        '<b>Notas</b><div>'+esc(c.notas)+'</div></div>');
+  }
 
   // --- editores ---
   const edit=puedeEditarPlan();
