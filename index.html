@@ -120,6 +120,19 @@
   .comida b{display:block;font-size:12px;color:var(--acc);text-transform:uppercase;
             letter-spacing:.4px;margin-bottom:4px}
   .comida div{font-size:14px;white-space:pre-wrap;line-height:1.5}
+  .reg{border:1px solid var(--line);background:var(--panel2);border-radius:12px;
+       padding:11px;margin-bottom:8px}
+  .reg .top{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+  .reg .top b{font-size:13px}
+  .reg p{margin:0;font-size:14px;line-height:1.5;white-space:pre-wrap}
+  .stars{display:flex;gap:4px;margin-top:8px}
+  .stars button{border:0;background:none;font-size:20px;cursor:pointer;padding:0;
+                filter:grayscale(1);opacity:.35}
+  .stars button.on{filter:none;opacity:1}
+  .coach{background:#0f2a21;border:1px solid #1d4d33;border-radius:10px;
+         padding:9px;margin-top:8px;font-size:13px}
+  .coach b{color:var(--acc);display:block;font-size:11px;text-transform:uppercase;
+           letter-spacing:.4px;margin-bottom:3px}
   .load{text-align:center;color:var(--mut);padding:40px 0;font-size:14px}
 </style>
 </head>
@@ -169,7 +182,18 @@
     <div class="card">
       <h3>Hoy · <span id="fechaHoy"></span></h3>
       <div id="habList"></div>
+      <div id="zonaResumen">
+        <label style="margin-top:6px">¿Qué hiciste hoy?</label>
+        <textarea id="dResumen" style="min-height:80px"
+          placeholder="Cumplí la rutina completa, caminé 40 minutos, me salté las onces..."></textarea>
+      </div>
+      <div id="miNota"></div>
       <button class="btn" id="bDia" onclick="guardarDia()">Guardar el día</button>
+    </div>
+
+    <div class="card">
+      <h3>Últimos días</h3>
+      <div id="bitacora" class="sub">Sin registros todavía.</div>
     </div>
   </section>
 
@@ -334,9 +358,10 @@ const HAB_DEF = [
 const DIAS_SEM = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
 
 let me=null, lic=null, vista=null, viewId=null, viewNom='', esMio=true;
-let MED=[], DIAS=[], FOT={}, RUT={}, COM={}, RETO=null, HOY=[];
+let MED=[], DIAS=[], FOT={}, RUT={}, COM={}, RETO=null, HOY=[], REG_HOY=null;
 
 const $ = id => document.getElementById(id);
+const esc = t => String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const hoyISO = () => new Date().toLocaleDateString('sv-SE');
 
 function flash(t, err){
@@ -436,8 +461,8 @@ async function cargarCliente(id){
   RUT = {}; (r.data||[]).forEach(x=>RUT[x.dia_semana]=x);
   COM = {}; (al.data||[]).forEach(x=>COM[x.dia_semana]=x);
   RETO = re.data||null;
-  const hoy = DIAS.find(x=>x.fecha===hoyISO());
-  HOY = hoy ? hoy.habitos : HAB_DEF.map(h=>({...h, ok:false}));
+  REG_HOY = DIAS.find(x=>x.fecha===hoyISO()) || null;
+  HOY = REG_HOY ? REG_HOY.habitos : HAB_DEF.map(h=>({...h, ok:false}));
 }
 
 /* ================= INICIO ================= */
@@ -462,7 +487,13 @@ async function pintarInicio(){
   } else { $('sPeso').textContent='—'; $('sDif').textContent='—'; }
   $('fechaHoy').textContent=new Date().toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long'});
   $('bDia').classList.toggle('hide', !esMio);
+  $('zonaResumen').classList.toggle('hide', !esMio);
+  $('dResumen').value = REG_HOY ? (REG_HOY.resumen||'') : '';
+  $('miNota').innerHTML = (esMio && REG_HOY && REG_HOY.nota)
+    ? '<div class="coach"><b>Tu entrenador</b>'+estrellas(REG_HOY.nota)+
+      (REG_HOY.comentario?' \u00b7 '+esc(REG_HOY.comentario):'')+'</div>' : '';
   pintarHab();
+  pintarBitacora();
 }
 function calcRacha(){
   let n=0, d=new Date();
@@ -492,13 +523,63 @@ window.guardarDia = async function(){
   const ok=HOY.filter(x=>x.ok).length;
   const pct=Math.round(ok/HOY.length*100);
   const {error}=await sb.from('dias').upsert(
-    {cliente_id:viewId, fecha:hoyISO(), habitos:HOY, cumplimiento:pct},
+    {cliente_id:viewId, fecha:hoyISO(), habitos:HOY, cumplimiento:pct,
+     resumen:$('dResumen').value.trim()},
     {onConflict:'cliente_id,fecha'});
   if(error){ flash('No se pudo guardar', true); return; }
   await cargarCliente(viewId);
-  $('racha').textContent='🔥 Racha: '+calcRacha()+' días seguidos';
-  flash(pct===100?'¡Día perfecto! 🔥':'Día guardado: '+ok+'/'+HOY.length);
+  $('racha').textContent='\ud83d\udd25 Racha: '+calcRacha()+' d\u00edas seguidos';
+  pintarBitacora();
+  flash(pct===100?'\u00a1D\u00eda perfecto! \ud83d\udd25':'D\u00eda guardado: '+ok+'/'+HOY.length);
 };
+
+const estrellas = n => '\u2b50'.repeat(n||0);
+
+function pintarBitacora(){
+  const box=$('bitacora');
+  const regs=[...DIAS].reverse().slice(0,10);
+  if(!regs.length){ box.className='sub'; box.innerHTML='Sin registros todav\u00eda.'; return; }
+  box.className=''; box.innerHTML='';
+  regs.forEach(r=>{
+    const cls=r.cumplimiento>=80?'p-ok':r.cumplimiento>=50?'p-mid':'p-bad';
+    const d=document.createElement('div');
+    d.className='reg';
+    let h='<div class="top"><b>'+fmt(r.fecha)+'</b>'+
+          '<span class="pill '+cls+'">'+r.cumplimiento+'%</span>'+
+          '<span style="margin-left:auto">'+estrellas(r.nota)+'</span></div>';
+    h+= r.resumen ? '<p>'+esc(r.resumen)+'</p>'
+                  : '<p style="color:#8b98a8">Sin resumen</p>';
+    if(r.comentario) h+='<div class="coach"><b>Entrenador</b>'+esc(r.comentario)+'</div>';
+    d.innerHTML=h;
+    if(!esMio){
+      const st=document.createElement('div'); st.className='stars';
+      for(let i=1;i<=5;i++){
+        const b=document.createElement('button');
+        b.textContent='\u2b50'; if(r.nota>=i) b.className='on';
+        b.onclick=()=>calificar(r.id,i);
+        st.appendChild(b);
+      }
+      d.appendChild(st);
+      const ta=document.createElement('input');
+      ta.placeholder='Comentario para este d\u00eda';
+      ta.value=r.comentario||''; ta.style.marginTop='8px';
+      ta.onkeydown=e=>{ if(e.key==='Enter') comentar(r.id, ta.value); };
+      ta.onblur=()=>{ if((r.comentario||'')!==ta.value) comentar(r.id, ta.value); };
+      d.appendChild(ta);
+    }
+    box.appendChild(d);
+  });
+}
+async function calificar(id,n){
+  const {error}=await sb.from('dias').update({nota:n}).eq('id',id);
+  if(error){ flash('No se pudo calificar: '+error.message, true); return; }
+  await cargarCliente(viewId); pintarBitacora(); flash('Calificado '+estrellas(n));
+}
+async function comentar(id,txt){
+  const {error}=await sb.from('dias').update({comentario:txt.trim()}).eq('id',id);
+  if(error){ flash('No se pudo guardar: '+error.message, true); return; }
+  await cargarCliente(viewId); pintarBitacora(); flash('Comentario guardado \u2713');
+}
 
 /* ================= MEDIDAS ================= */
 async function pintarMedidas(){
@@ -592,7 +673,7 @@ window.subPlan = function(k){
   $('pane-com').classList.toggle('hide', k!=='com');
 };
 
-const puedeEditarPlan = () => me.rol==='entrenador' || me.rol==='dueno';
+const puedeEditarPlan = () => !esMio;
 
 async function pintarPlan(){
   await cargarCliente(viewId);
@@ -634,7 +715,6 @@ async function pintarPlan(){
     });
   }
 }
-const esc = t => String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 
 window.cargarRutDia = function(){
   const i=+$('rDia').value, r=RUT[i];
