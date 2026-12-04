@@ -136,6 +136,12 @@
   .photo .del{position:absolute;top:6px;right:6px;background:rgba(0,0,0,.72);
        border:1px solid #4a1f1f;color:#ff8f8f;border-radius:8px;padding:3px 8px;
        font-size:11px;font-weight:700;cursor:pointer;z-index:2}
+  .mini{position:relative;aspect-ratio:3/4;border-radius:10px;overflow:hidden;
+        border:2px solid var(--line);cursor:pointer;background:var(--panel2)}
+  .mini.on{border-color:var(--acc)}
+  .mini img{width:100%;height:100%;object-fit:cover;display:block}
+  .mini span{position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,.7);
+             font-size:10px;text-align:center;padding:3px}
   .load{text-align:center;color:var(--mut);padding:40px 0;font-size:14px}
 </style>
 </head>
@@ -236,14 +242,20 @@
   </section>
 
   <section id="s-fotos" class="hide">
-    <button class="back hide" onclick="volverClientes()">← Volver a clientes</button>
+    <button class="back hide" onclick="volverClientes()">&larr; Volver a clientes</button>
     <div class="card">
-      <h3>Antes vs Hoy</h3>
+      <h3>Comparaci&oacute;n</h3>
       <div class="grid2">
-        <div class="photo" onclick="pickFoto('antes')" id="fAntes"><b>ANTES</b><span>Toca para subir</span></div>
-        <div class="photo" onclick="pickFoto('hoy')" id="fHoy"><b>HOY</b><span>Toca para subir</span></div>
+        <div class="photo" id="fAntes" onclick="subirAntes()"></div>
+        <div class="photo" id="fComp"></div>
       </div>
-      <div class="sub" style="margin-top:10px">Tómate la foto siempre en el mismo sitio, misma luz y misma pose.</div>
+      <div class="sub" id="compLbl" style="margin-top:10px"></div>
+      <button class="btn" id="bSubir" onclick="subirProgreso()">Subir la foto de hoy</button>
+    </div>
+    <div class="card">
+      <h3>Todas tus fotos</h3>
+      <div class="sub" id="lineaVacia">A&uacute;n no has subido fotos de progreso.</div>
+      <div class="grid3" id="linea"></div>
     </div>
     <input type="file" accept="image/*" id="fileIn" class="hide">
   </section>
@@ -359,7 +371,7 @@ const TABS_CLI = [['inicio','\ud83c\udfe0','Inicio'],['medidas','\u2696\ufe0f','
 const DIAS_SEM = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
 
 let me=null, lic=null, vista=null, viewId=null, viewNom='', esMio=true;
-let MED=[], DIAS=[], FOT={}, RUT={}, COM={}, RETO=null, HOY=[], REG_HOY=null, HABP=[];
+let MED=[], DIAS=[], FOT={}, ANTES=null, PROG=[], SEL=0, RUT={}, COM={}, RETO=null, HOY=[], REG_HOY=null, HABP=[];
 
 const $ = id => document.getElementById(id);
 const esc = t => String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
@@ -466,7 +478,10 @@ async function cargarCliente(id){
     sb.from('habitos_plan').select('*').eq('cliente_id',id).maybeSingle()
   ]);
   MED = m.data||[]; DIAS = d.data||[];
-  FOT = {}; (f.data||[]).forEach(x=>FOT[x.slot]=x.datos);
+  const fs=(f.data||[]);
+  ANTES = fs.find(x=>x.slot==='antes') || null;
+  PROG  = fs.filter(x=>x.slot==='progreso').sort((a,b)=>a.fecha<b.fecha?-1:1);
+  SEL = PROG.length-1;
   RUT = {}; (r.data||[]).forEach(x=>RUT[x.dia_semana]=x);
   COM = {}; (al.data||[]).forEach(x=>COM[x.dia_semana]=x);
   RETO = re.data||null;
@@ -660,18 +675,25 @@ window.guardarMedidas = async function(){
   flash('Medidas guardadas ✓');
 };
 
-/* ================= FOTOS ================= */
-let slot=null;
-window.pickFoto = function(s){ if(!esMio) return; slot=s; $('fileIn').click(); };
+let destino=null;
+window.subirAntes = function(){ if(!esMio) return; destino='antes'; $('fileIn').click(); };
+window.subirProgreso = function(){ if(!esMio) return; destino='progreso'; $('fileIn').click(); };
+
 $('fileIn').addEventListener('change', async e=>{
   const f=e.target.files[0]; e.target.value=''; if(!f) return;
   flash('Procesando foto...');
   const b64 = await reducir(f);
-  const {error} = await sb.from('fotos').upsert(
-    {cliente_id:viewId, slot, datos:b64, fecha:hoyISO()}, {onConflict:'cliente_id,slot'});
-  if(error){ flash('No se pudo subir', true); return; }
-  FOT[slot]=b64; pintarFotosUI(); flash('Foto guardada ✓');
+  let error;
+  if(destino==='antes'){
+    if(ANTES) ({error} = await sb.from('fotos').update({datos:b64, fecha:hoyISO()}).eq('id',ANTES.id));
+    else      ({error} = await sb.from('fotos').insert({cliente_id:viewId, slot:'antes', datos:b64, fecha:hoyISO()}));
+  } else {
+    ({error} = await sb.from('fotos').insert({cliente_id:viewId, slot:'progreso', datos:b64, fecha:hoyISO()}));
+  }
+  if(error){ flash('No se pudo subir: '+error.message, true); return; }
+  await cargarCliente(viewId); pintarFotosUI(); flash('Foto guardada \u2713');
 });
+
 function reducir(file){
   return new Promise(res=>{
     const r=new FileReader();
@@ -689,28 +711,62 @@ function reducir(file){
     r.readAsDataURL(file);
   });
 }
+
 async function pintarFotos(){ await cargarCliente(viewId); pintarFotosUI(); }
+
 function pintarFotosUI(){
-  [['antes','fAntes','ANTES'],['hoy','fHoy','HOY']].forEach(([k,id,lb])=>{
-    const el=$(id);
-    el.innerHTML = FOT[k]
-      ? '<b>'+lb+'</b><img src="'+FOT[k]+'">'
-      : '<b>'+lb+'</b><span>'+(esMio?'Toca para subir':'Sin foto')+'</span>';
-    if(FOT[k] && esMio){
-      const b=document.createElement('button');
-      b.className='del'; b.textContent='Quitar';
-      b.onclick=e=>{ e.stopPropagation(); borrarFoto(k,lb); };
-      el.appendChild(b);
-    }
+  // --- antes ---
+  const a=$('fAntes');
+  a.innerHTML = ANTES
+    ? '<b>ANTES \u00b7 '+fmt(ANTES.fecha)+'</b><img src="'+ANTES.datos+'">'
+    : '<b>ANTES</b><span>'+(esMio?'Toca para subir tu foto del d\u00eda 1':'Sin foto')+'</span>';
+  if(ANTES && esMio) a.appendChild(botonQuitar(ANTES.id,'la foto de Antes'));
+
+  // --- comparacion ---
+  const c=$('fComp');
+  if(SEL<0 || !PROG.length){
+    c.innerHTML='<b>HOY</b><span>'+(esMio?'Sube tu primera foto de progreso':'Sin fotos')+'</span>';
+    c.onclick = esMio ? window.subirProgreso : null;
+    $('compLbl').textContent='';
+  } else {
+    const ph=PROG[SEL];
+    c.innerHTML='<b>'+fmt(ph.fecha)+'</b><img src="'+ph.datos+'">';
+    c.onclick=null;
+    if(esMio) c.appendChild(botonQuitar(ph.id,'la foto del '+fmt(ph.fecha)));
+    $('compLbl').textContent = ANTES
+      ? 'Comparando el '+fmt(ANTES.fecha)+' contra el '+fmt(ph.fecha)+
+        ' \u00b7 '+dias(ANTES.fecha, ph.fecha)+' d\u00edas de diferencia'
+      : 'Sube tu foto de "Antes" para poder comparar.';
+  }
+
+  // --- linea de tiempo ---
+  const l=$('linea'); l.innerHTML='';
+  $('lineaVacia').classList.toggle('hide', PROG.length>0);
+  PROG.forEach((ph,i)=>{
+    const d=document.createElement('div');
+    d.className='mini'+(i===SEL?' on':'');
+    d.innerHTML='<img src="'+ph.datos+'"><span>'+fmt(ph.fecha)+'</span>';
+    d.onclick=()=>{ SEL=i; pintarFotosUI(); };
+    l.appendChild(d);
   });
+
+  $('bSubir').classList.toggle('hide', !esMio);
 }
-async function borrarFoto(slot,lb){
-  if(!confirm('\u00bfQuitar la foto de '+lb+'? No se puede deshacer.')) return;
-  const {error}=await sb.from('fotos').delete()
-    .eq('cliente_id',viewId).eq('slot',slot);
-  if(error){ flash('No se pudo quitar: '+error.message, true); return; }
-  delete FOT[slot]; pintarFotosUI(); flash('Foto eliminada');
+
+function botonQuitar(id, que){
+  const b=document.createElement('button');
+  b.className='del'; b.textContent='Quitar';
+  b.onclick=async e=>{
+    e.stopPropagation();
+    if(!confirm('\u00bfQuitar '+que+'? No se puede deshacer.')) return;
+    const {error}=await sb.from('fotos').delete().eq('id',id);
+    if(error){ flash('No se pudo quitar: '+error.message, true); return; }
+    await cargarCliente(viewId); pintarFotosUI(); flash('Foto eliminada');
+  };
+  return b;
 }
+
+const dias = (a,b) => Math.round((new Date(b)-new Date(a))/86400000);
 
 /* ================= PLAN (rutina + comida) ================= */
 const puedeEditarPlan = () => !esMio;
