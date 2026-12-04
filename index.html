@@ -197,6 +197,25 @@
   .comidaChk b{display:block;font-size:12px;color:var(--acc);text-transform:uppercase;
                letter-spacing:.4px;margin-bottom:4px}
   .comidaChk>div>div{font-size:14px;white-space:pre-wrap;line-height:1.5}
+  .card[data-de]{position:relative;border-left-width:3px}
+  .card[data-de]::before{content:'';display:block;font-size:9.5px;font-weight:800;
+    letter-spacing:.7px;text-transform:uppercase;margin-bottom:9px;opacity:.95}
+  body[data-vista="cliente"] .card[data-de="cliente"],
+  body[data-vista="entrenador"] .card[data-de="entrenador"]{border-left-color:var(--acc)}
+  body[data-vista="cliente"] .card[data-de="entrenador"],
+  body[data-vista="entrenador"] .card[data-de="cliente"]{border-left-color:var(--acc2)}
+  body[data-vista="cliente"] .card[data-de="cliente"]::before,
+  body[data-vista="entrenador"] .card[data-de="entrenador"]::before{
+    content:'\25CF Lo llenas t\00FA';color:var(--acc)}
+  body[data-vista="cliente"] .card[data-de="entrenador"]::before{
+    content:'\25CF Lo pone tu entrenador';color:var(--acc2)}
+  body[data-vista="entrenador"] .card[data-de="cliente"]::before{
+    content:'\25CF Lo registra tu cliente';color:var(--acc2)}
+  .leyColor{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:var(--mut);
+            margin-bottom:12px;padding:9px 11px;background:var(--panel);
+            border:1px solid var(--line);border-radius:11px}
+  .leyColor span{display:flex;align-items:center;gap:6px}
+  .leyColor i{width:9px;height:9px;border-radius:2px;display:block}
   .load{text-align:center;color:var(--mut);padding:40px 0;font-size:14px}
 </style>
 </head>
@@ -228,6 +247,10 @@
 </div></header>
 
 <div class="wrap">
+  <div class="leyColor hide" id="leyColor">
+    <span><i style="background:var(--acc)"></i><b id="ley1"></b></span>
+    <span><i style="background:var(--acc2)"></i><b id="ley2"></b></span>
+  </div>
 
   <!-- ---- CLIENTE ---- -->
   <section id="s-inicio" class="hide">
@@ -244,7 +267,7 @@
       <div class="stat"><b id="sDif">—</b><small>kg de cambio</small></div>
       <div class="stat"><b id="sCum">0%</b><small>hoy</small></div>
     </div>
-    <div class="card">
+    <div data-de="cliente" class="card">
       <h3>Hoy · <span id="fechaHoy"></span></h3>
       <div id="habList"></div>
       <div id="zonaResumen">
@@ -256,7 +279,7 @@
       <button class="btn" id="bDia" onclick="guardarDia()">Guardar el día</button>
     </div>
 
-    <div class="card hide" id="cardEditHab">
+    <div data-de="entrenador" class="card hide" id="cardEditHab">
       <h3>H&aacute;bitos de este cliente</h3>
       <label>Uno por l&iacute;nea. Para aclarar algo usa una barra: <b>H&aacute;bito | detalle</b></label>
       <textarea id="hList" style="min-height:150px"
@@ -264,7 +287,7 @@
       <button class="btn" onclick="guardarHabitos()">Guardar h&aacute;bitos</button>
     </div>
 
-    <div class="card">
+    <div data-de="cliente" class="card">
       <div class="calHd">
         <button class="navMes" onclick="mes(-1)">&lsaquo;</button>
         <h3 id="mesNom" style="margin:0;flex:1;text-align:center"></h3>
@@ -291,12 +314,12 @@
 
   <section id="s-medidas" class="hide">
     <button class="back hide" onclick="volverClientes()">← Volver a clientes</button>
-    <div class="card">
+    <div data-de="cliente" class="card">
       <h3>Evolución del peso</h3>
       <svg class="chart" id="chart" viewBox="0 0 320 150" preserveAspectRatio="none"></svg>
       <div class="sub" id="chartLbl">Sin datos todavía</div>
     </div>
-    <div class="card" id="cardMed">
+    <div data-de="cliente" class="card" id="cardMed">
       <h3>Registrar medidas</h3>
       <div class="aviso">&#9888;&#65039; T&oacute;matelas <b>en ayunas y sin haber entrenado</b>, siempre igual.</div>
       <div style="margin-top:12px"><label>Peso (kg)</label><input id="mPeso" type="number" step="0.1"></div>
@@ -330,7 +353,7 @@
       <button id="agEspalda" onclick="setAngulo('espalda')">Espalda</button>
       <button id="agPerfil" onclick="setAngulo('perfil')">Perfil</button>
     </div>
-    <div class="card">
+    <div data-de="cliente" class="card">
       <div class="aviso">&#9888;&#65039; Fotos de cuerpo completo, <b>en ayunas y sin haber entrenado</b>.</div>
       <div class="grid2" style="margin-top:12px">
         <div class="photo" id="fAntes" onclick="subirAntes()"></div>
@@ -350,11 +373,11 @@
 
   <section id="s-rutina" class="hide">
     <button class="back hide" onclick="volverClientes()">&larr; Volver a clientes</button>
-    <div class="card">
+    <div data-de="cliente" class="card">
       <h3>Rutina de hoy &middot; <span id="diaSem"></span></h3>
       <div id="rutList"></div>
     </div>
-    <div class="card" id="cardEditRut">
+    <div data-de="entrenador" class="card" id="cardEditRut">
       <h3>Editar la rutina</h3>
       <label>D&iacute;a de la semana</label>
       <select id="rDia" onchange="cargarRutDia()"></select>
@@ -381,11 +404,11 @@
 
   <section id="s-comida" class="hide">
     <button class="back hide" onclick="volverClientes()">&larr; Volver a clientes</button>
-    <div class="card">
+    <div data-de="cliente" class="card">
       <h3>Comida de hoy &middot; <span id="diaSem2"></span></h3>
       <div id="comList"></div>
     </div>
-    <div class="card" id="cardEditCom">
+    <div data-de="entrenador" class="card" id="cardEditCom">
       <h3>Editar el plan de comida</h3>
       <label>D&iacute;a de la semana</label>
       <select id="cDia" onchange="cargarComDia()"></select>
@@ -619,6 +642,22 @@ function construirNav(){
   });
 }
 
+function pintarColores(sec){
+  const cliente = me.rol!=='entrenador' && esMio;
+  document.body.dataset.vista = cliente ? 'cliente' : 'entrenador';
+  const ley=$('leyColor');
+  const conColor=['inicio','medidas','rutina','comida','fotos'].includes(sec);
+  ley.classList.toggle('hide', !conColor);
+  if(!conColor) return;
+  if(cliente){
+    $('ley1').textContent='Lo llenas t\u00fa';
+    $('ley2').textContent='Lo pone tu entrenador';
+  } else {
+    $('ley1').textContent='Lo llenas t\u00fa';
+    $('ley2').textContent='Lo registra '+(viewNom||'tu cliente');
+  }
+}
+
 function ir(s,b){
   ['inicio','medidas','fotos','rutina','comida','clientes','retos','dueno']
     .forEach(x=>$('s-'+x).classList.toggle('hide', x!==s));
@@ -636,6 +675,7 @@ function ir(s,b){
     if(s==='rutina'||s==='comida') pintarPlan();
   }
   document.querySelectorAll('.back').forEach(b=>b.classList.toggle('hide', esMio));
+  pintarColores(s);
 }
 
 /* ================= CARGA DE DATOS ================= */
