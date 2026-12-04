@@ -151,6 +151,7 @@
            letter-spacing:.6px;text-transform:uppercase;margin-bottom:10px}
   .soonTxt{margin:0 0 10px;font-size:13.5px;line-height:1.6;color:var(--mut)}
   .soonTxt b{color:var(--txt)}
+  .btn.danger{background:#2b1414;color:#ff8f8f;border:1px solid #4a1f1f}
   .load{text-align:center;color:var(--mut);padding:40px 0;font-size:14px}
 </style>
 </head>
@@ -297,6 +298,8 @@
       <div style="margin-top:10px"><label>Ejercicios (uno por l&iacute;nea)</label>
       <textarea id="rEj" placeholder="Press banca 4x10&#10;Fondos 3x12"></textarea></div>
       <button class="btn" onclick="guardarRutina()">Guardar rutina</button>
+      <button class="btn danger" onclick="borrarRutina()">Eliminar la rutina de este d&iacute;a</button>
+      <button class="btn sec" onclick="copiarRutina()">Copiar esta rutina a toda la semana</button>
     </div>
   </section>
 
@@ -318,6 +321,7 @@
       <div style="margin-top:10px"><label>Notas</label><textarea id="cNot" style="min-height:60px" placeholder="Suplementos, agua, qu&eacute; evitar..."></textarea></div>
       <button class="btn" onclick="guardarComida()">Guardar este d&iacute;a</button>
       <button class="btn sec" onclick="copiarSemana()">Copiar a toda la semana</button>
+      <button class="btn danger" onclick="borrarComida()">Eliminar el plan de este d&iacute;a</button>
     </div>
   </section>
 
@@ -890,6 +894,27 @@ window.guardarRutina = async function(){
   await pintarPlan(); flash('Rutina de '+DIAS_SEM[i]+' guardada \u2713');
 };
 
+window.borrarRutina = async function(){
+  const i=+$('rDia').value;
+  if(!RUT[i]){ flash('Ese d\u00eda no tiene rutina', true); return; }
+  if(!confirm('\u00bfEliminar la rutina de '+DIAS_SEM[i]+'?')) return;
+  const {error}=await sb.from('rutinas').delete()
+    .eq('cliente_id',viewId).eq('dia_semana',i);
+  if(error){ flash('No se pudo eliminar: '+error.message, true); return; }
+  await pintarPlan(); $('rDia').value=i; cargarRutDia();
+  flash('Rutina de '+DIAS_SEM[i]+' eliminada');
+};
+window.copiarRutina = async function(){
+  const tit=$('rTit').value.trim();
+  const ej=$('rEj').value.split('\n').map(x=>x.trim()).filter(Boolean);
+  if(!ej.length){ flash('Escribe los ejercicios primero', true); return; }
+  if(!confirm('\u00bfPoner esta misma rutina los 7 d\u00edas?')) return;
+  const filas=DIAS_SEM.map((_,i)=>({cliente_id:viewId, dia_semana:i, titulo:tit, ejercicios:ej}));
+  const {error}=await sb.from('rutinas').upsert(filas,{onConflict:'cliente_id,dia_semana'});
+  if(error){ flash('No se pudo copiar: '+error.message, true); return; }
+  await pintarPlan(); flash('Rutina copiada a los 7 d\u00edas \u2713');
+};
+
 const COM_IDS = {desayuno:'cDes', media_manana:'cMed', almuerzo:'cAlm',
                  onces:'cOnc', cena:'cCen', notas:'cNot'};
 window.cargarComDia = function(){
@@ -907,6 +932,16 @@ window.guardarComida = async function(){
   if(error){ flash('No se pudo guardar: '+error.message, true); return; }
   await pintarPlan(); $('cDia').value=i; cargarComDia();
   flash('Comida de '+DIAS_SEM[i]+' guardada \u2713');
+};
+window.borrarComida = async function(){
+  const i=+$('cDia').value;
+  if(!COM[i]){ flash('Ese d\u00eda no tiene plan', true); return; }
+  if(!confirm('\u00bfEliminar el plan de comida de '+DIAS_SEM[i]+'?')) return;
+  const {error}=await sb.from('alimentacion').delete()
+    .eq('cliente_id',viewId).eq('dia_semana',i);
+  if(error){ flash('No se pudo eliminar: '+error.message, true); return; }
+  await pintarPlan(); $('cDia').value=i; cargarComDia();
+  flash('Plan de '+DIAS_SEM[i]+' eliminado');
 };
 window.copiarSemana = async function(){
   const base=leerComida();
