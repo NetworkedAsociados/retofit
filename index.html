@@ -560,17 +560,22 @@ function contarRut(total){
   const n=HECHA.filter(x=>lista.includes(x)).length;
   c.textContent = n+' de '+total+' ejercicios hechos';
 }
-function comidasHoy(){
+function clavesComidaHoy(){
   const c=COM[(new Date().getDay()+6)%7];
-  if(!c) return 0;
+  if(!c) return [];
   return ['desayuno','media_manana','almuerzo','onces','cena']
-    .filter(k=>(c[k]||'').trim()).length;
+    .filter(k=>(c[k]||'').trim());
 }
+function comidasHoy(){ return clavesComidaHoy().length; }
 function contarCom(total){
   const c=$('comCont');
-  if(c) c.textContent = COMH.length+' de '+total+' comidas cumplidas';
+  if(!c) return;
+  const kc=clavesComidaHoy();
+  c.textContent = COMH.filter(x=>kc.includes(x)).length+' de '+total+' comidas cumplidas';
 }
 async function marcarComida(k, el, total){
+  const kc=clavesComidaHoy();
+  COMH = COMH.filter(x=>kc.includes(x));
   if(COMH.includes(k)) COMH = COMH.filter(x=>x!==k);
   else COMH = [...COMH, k];
   el.classList.toggle('ok');
@@ -584,6 +589,9 @@ async function marcarComida(k, el, total){
 }
 
 async function marcarEjercicio(e, el){
+  const r=RUT[(new Date().getDay()+6)%7];
+  const lista=(r && r.ejercicios)?r.ejercicios:[];
+  HECHA = HECHA.filter(x=>lista.includes(x));
   if(HECHA.includes(e)) HECHA = HECHA.filter(x=>x!==e);
   else HECHA = [...HECHA, e];
   el.classList.toggle('ok');
@@ -788,17 +796,17 @@ function pintarHab(){
   });
   cum();
 }
+function tope(x){ return Math.max(0, Math.min(1, x)); }
 function pctDia(){
   const partes=[];
-  if(HOY.length) partes.push(HOY.filter(x=>x.ok).length/HOY.length);
+  if(HOY.length) partes.push(tope(HOY.filter(x=>x.ok).length/HOY.length));
   const r=RUT[(new Date().getDay()+6)%7];
   const lista=(r && r.ejercicios)?r.ejercicios:[];
-  const tot=lista.length;
-  if(tot) partes.push(HECHA.filter(x=>lista.includes(x)).length/tot);
-  const tc=comidasHoy();
-  if(tc) partes.push(COMH.length/tc);
+  if(lista.length) partes.push(tope(HECHA.filter(x=>lista.includes(x)).length/lista.length));
+  const kc=clavesComidaHoy();
+  if(kc.length) partes.push(tope(COMH.filter(x=>kc.includes(x)).length/kc.length));
   if(!partes.length) return 0;
-  return Math.round(partes.reduce((a,b)=>a+b,0)/partes.length*100);
+  return Math.round(tope(partes.reduce((a,b)=>a+b,0)/partes.length)*100);
 }
 function totalEjerciciosHoy(){
   const r=RUT[(new Date().getDay()+6)%7];
