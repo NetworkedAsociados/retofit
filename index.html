@@ -474,9 +474,25 @@ const TABS_CLI = [['inicio','\ud83c\udfe0','Inicio'],['medidas','\u2696\ufe0f','
 const DIAS_SEM = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
 
 let me=null, lic=null, vista=null, viewId=null, viewNom='', esMio=true;
-let PLAS=[], MED=[], DIAS=[], FOT={}, ANTES=null, PROG=[], SEL=0, FOTOS=[], ANG='frente', RUT={}, COM={}, RETO=null, HOY=[], REG_HOY=null, HABP=[];
+let PLAS=[], MED=[], DIAS=[], FOT={}, ANTES=null, PROG=[], SEL=0, FOTOS=[], ANG='frente', RUT={}, COM={}, RETO=null, HOY=[], REG_HOY=null, HABP=[], HECHA=[];
 
 const $ = id => document.getElementById(id);
+function contarRut(total){
+  const c=$('rutCont');
+  if(c) c.textContent = HECHA.length+' de '+total+' ejercicios hechos';
+}
+async function marcarEjercicio(e, el){
+  if(HECHA.includes(e)) HECHA = HECHA.filter(x=>x!==e);
+  else HECHA = [...HECHA, e];
+  el.classList.toggle('ok');
+  contarRut(totalEjerciciosHoy());
+  const {error}=await sb.from('dias').upsert(
+    {cliente_id:viewId, fecha:hoyISO(), habitos:HOY, cumplimiento:pctDia(), rutina_hecha:HECHA},
+    {onConflict:'cliente_id,fecha'});
+  if(error){ flash('No se guard\u00f3: '+error.message, true); return; }
+  await cargarCliente(viewId);
+}
+
 const esc = t => String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 const hoyISO = () => new Date().toLocaleDateString('sv-SE');
 
@@ -589,6 +605,7 @@ async function cargarCliente(id){
   HABP = (hp.data && hp.data.items) ? hp.data.items : [];
   REG_HOY = DIAS.find(x=>x.fecha===hoyISO()) || null;
   HOY = REG_HOY ? REG_HOY.habitos : HABP.map(h=>({...h, ok:false}));
+  HECHA = (REG_HOY && REG_HOY.rutina_hecha) ? REG_HOY.rutina_hecha : [];
 }
 
 /* ================= INICIO ================= */
@@ -635,13 +652,11 @@ function calcRacha(){
 function pintarHab(){
   const h=$('habList'); h.innerHTML='';
   if(!HOY.length){
-    h.innerHTML='<div class="sub">Tu entrenador todav\u00eda no te ha puesto h\u00e1bitos para este reto.</div>';
-    $('sCum').textContent='\u2014';
-    $('bDia').classList.add('hide');
-    $('zonaResumen').classList.add('hide');
-    return;
+    h.innerHTML='<div class="sub">Tu entrenador todav\u00eda no te ha puesto h\u00e1bitos. '+
+      'Igual puedes marcar la rutina y escribir tu resumen del d\u00eda.</div>';
   }
   $('bDia').classList.toggle('hide', !esMio);
+  $('zonaResumen').classList.toggle('hide', !esMio);
   HOY.forEach((x,i)=>{
     const d=document.createElement('div');
     d.className='hab'+(x.ok?' ok':'')+(esMio?'':' flat');
@@ -651,24 +666,37 @@ function pintarHab(){
   });
   cum();
 }
+function pctDia(){
+  const partes=[];
+  if(HOY.length) partes.push(HOY.filter(x=>x.ok).length/HOY.length);
+  const tot=totalEjerciciosHoy();
+  if(tot) partes.push(HECHA.length/tot);
+  if(!partes.length) return 0;
+  return Math.round(partes.reduce((a,b)=>a+b,0)/partes.length*100);
+}
+function totalEjerciciosHoy(){
+  const r=RUT[(new Date().getDay()+6)%7];
+  return (r && r.ejercicios) ? r.ejercicios.length : 0;
+}
 function cum(){
-  if(!HOY.length){ $('sCum').textContent='\u2014'; return; }
-  const ok=HOY.filter(x=>x.ok).length;
-  $('sCum').textContent=Math.round(ok/HOY.length*100)+'%';
+  const tot=totalEjerciciosHoy();
+  if(!HOY.length && !tot){ $('sCum').textContent='\u2014'; return; }
+  $('sCum').textContent=pctDia()+'%';
 }
 window.guardarDia = async function(){
-  if(!HOY.length){ flash('No tienes h\u00e1bitos asignados', true); return; }
   const ok=HOY.filter(x=>x.ok).length;
-  const pct=Math.round(ok/HOY.length*100);
+  const pct=pctDia();
   const {error}=await sb.from('dias').upsert(
     {cliente_id:viewId, fecha:hoyISO(), habitos:HOY, cumplimiento:pct,
-     resumen:$('dResumen').value.trim()},
+     rutina_hecha:HECHA, resumen:$('dResumen').value.trim()},
     {onConflict:'cliente_id,fecha'});
   if(error){ flash('No se pudo guardar', true); return; }
   await cargarCliente(viewId);
   $('racha').textContent='\ud83d\udd25 Racha: '+calcRacha()+' d\u00edas seguidos';
   pintarBitacora();
-  flash(pct===100?'\u00a1D\u00eda perfecto! \ud83d\udd25':'D\u00eda guardado: '+ok+'/'+HOY.length);
+  flash(pct===100?'\u00a1D\u00eda perfecto! \ud83d\udd25'
+    : HOY.length ? 'D\u00eda guardado: '+ok+'/'+HOY.length+' h\u00e1bitos'
+                 : 'D\u00eda guardado \u2713');
 };
 
 const estrellas = n => '\u2b50'.repeat(n||0);
@@ -734,6 +762,9 @@ function pintarDetalle(){
         '<span>'+estrellas(r.nota)+'</span></div>';
   h+= (r.habitos||[]).map(x=>'<div class="hab flat'+(x.ok?' ok':'')+'">'+
         '<div class="chk">\u2713</div><div><b>'+esc(x.n)+'</b></div></div>').join('');
+  const rh=r.rutina_hecha||[];
+  if(rh.length) h+='<div class="coach" style="background:#111a24;border-color:#263040">'+
+    '<b style="color:#8b98a8">Rutina que marc\u00f3</b>'+rh.map(esc).join(' \u00b7 ')+'</div>';
   h+= r.resumen ? '<p style="margin:10px 0 0;white-space:pre-wrap;line-height:1.5">'+esc(r.resumen)+'</p>'
                 : '<p style="margin:10px 0 0;color:#8b98a8">Sin resumen escrito.</p>';
   if(r.comentario) h+='<div class="coach"><b>Entrenador</b>'+esc(r.comentario)+'</div>';
@@ -978,9 +1009,16 @@ async function pintarPlan(){
   if(!r || !r.ejercicios || !r.ejercicios.length){
     l.innerHTML='<div class="sub">Todav\u00eda no hay rutina para este d\u00eda.</div>';
   } else {
-    l.innerHTML='<div style="font-weight:700;margin-bottom:10px;font-size:16px">'+(r.titulo||'')+'</div>'+
-      r.ejercicios.map(e=>'<div class="hab'+(esMio?'':' flat')+'" onclick="this.classList.toggle(\'ok\')">'+
-        '<div class="chk">\u2713</div><div><b>'+e+'</b></div></div>').join('');
+    l.innerHTML='<div style="font-weight:700;margin-bottom:6px;font-size:16px">'+esc(r.titulo||'')+'</div>'+
+      '<div class="sub" id="rutCont" style="margin-bottom:10px"></div>';
+    r.ejercicios.forEach(e=>{
+      const d=document.createElement('div');
+      d.className='hab'+(HECHA.includes(e)?' ok':'')+(esMio?'':' flat');
+      d.innerHTML='<div class="chk">\u2713</div><div><b>'+esc(e)+'</b></div>';
+      if(esMio) d.onclick=()=>marcarEjercicio(e,d);
+      l.appendChild(d);
+    });
+    contarRut(r.ejercicios.length);
   }
 
   // --- comida de hoy ---
