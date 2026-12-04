@@ -319,7 +319,8 @@
         <div class="photo" id="fComp"></div>
       </div>
       <div class="sub" id="compLbl" style="margin-top:10px"></div>
-      <button class="btn" id="bSubir" onclick="subirProgreso()">Subir la foto de hoy</button>
+      <div class="sub" id="ayudaFotos" style="margin-top:8px"></div>
+      <button class="btn" id="bSubir">Subir la foto de hoy</button>
     </div>
     <div class="card">
       <h3>Todas las fotos de este &aacute;ngulo</h3>
@@ -904,8 +905,20 @@ function pintarFotosUI(){
     l.appendChild(d);
   });
 
-  $('bSubir').textContent='Subir la foto de hoy '+NOM_ANG[ANG];
-  $('bSubir').classList.toggle('hide', !esMio);
+  const b=$('bSubir');
+  if(!ANTES){
+    b.textContent='Empezar: subir mi foto '+NOM_ANG[ANG]+' del d\u00eda 1';
+    b.onclick=window.subirAntes;
+  } else {
+    b.textContent='Subir la foto de hoy '+NOM_ANG[ANG];
+    b.onclick=window.subirProgreso;
+  }
+  b.classList.toggle('hide', !esMio);
+  $('ayudaFotos').innerHTML = !ANTES
+    ? 'Es tu primer d\u00eda: la foto que te tomes hoy es tu <b>Antes</b>. '+
+      'Sube la de los tres \u00e1ngulos y no vuelvas a tocar ese cuadro.'
+    : 'Tu <b>Antes</b> ya est\u00e1 guardado. De aqu\u00ed en adelante usa el bot\u00f3n verde: '+
+      'cada foto nueva se guarda con su fecha, sin borrar las anteriores.';
 }
 
 function botonQuitar(id, que){
