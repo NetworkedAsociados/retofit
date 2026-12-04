@@ -1206,20 +1206,29 @@ async function cargarDueno(){
       '<label>Cupo de clientes</label>'+
       '<div style="display:flex;gap:8px"><input type="number" min="1" max="99" value="'+l.cupo+'" style="flex:1">'+
       '<button class="btn gold" style="margin:0;width:auto;padding:13px 18px">Guardar</button></div>';
-    const sw=d.querySelector('.sw'), inp=d.querySelector('input'), bt=d.querySelector('button');
-    sw.onclick=async()=>{
-      const nuevo=!sw.classList.contains('on');
-      const {error}=await sb.from('licencias').upsert(
-        {entrenador_id:e.id, activo:nuevo, cupo:+inp.value||2},{onConflict:'entrenador_id'});
-      if(error){ flash('No se pudo cambiar', true); return; }
-      sw.classList.toggle('on',nuevo);
-      flash(nuevo?'Acceso activado ✓':'Acceso bloqueado');
+    const sws=d.querySelectorAll('.sw'), inp=d.querySelector('input'), bt=d.querySelector('button');
+    const estado=()=>{
+      const o={entrenador_id:e.id, cupo:+inp.value||2};
+      sws.forEach(x=>{ o[x.dataset.k]=x.classList.contains('on'); });
+      return o;
     };
+    const textos={activo:['Acceso activado ✓','Acceso bloqueado'],
+                  plantillas:['Plantillas activadas ✓','Plantillas ocultas']};
+    sws.forEach(sw=>{
+      sw.onclick=async()=>{
+        sw.classList.toggle('on');
+        const {error}=await sb.from('licencias').upsert(estado(),{onConflict:'entrenador_id'});
+        if(error){
+          sw.classList.toggle('on');
+          flash('No se pudo cambiar: '+error.message, true);
+          return;
+        }
+        flash(textos[sw.dataset.k][sw.classList.contains('on')?0:1]);
+      };
+    });
     bt.onclick=async()=>{
-      const {error}=await sb.from('licencias').upsert(
-        {entrenador_id:e.id, activo:sw.classList.contains('on'), cupo:+inp.value||2},
-        {onConflict:'entrenador_id'});
-      flash(error?'No se pudo guardar':'Cupo actualizado ✓', !!error);
+      const {error}=await sb.from('licencias').upsert(estado(),{onConflict:'entrenador_id'});
+      flash(error?'No se pudo guardar: '+error.message:'Cupo actualizado ✓', !!error);
     };
     box.appendChild(d);
   });
