@@ -156,6 +156,29 @@
   .dias button{flex:1;border:1px solid var(--line);background:var(--panel2);color:var(--mut);
                border-radius:9px;padding:9px 0;font-size:13px;font-weight:700;cursor:pointer}
   .dias button.on{background:var(--acc);color:#04231a;border-color:var(--acc)}
+  .calHd{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .navMes{border:1px solid var(--line);background:var(--panel2);color:var(--txt);
+          border-radius:9px;width:34px;height:34px;font-size:18px;cursor:pointer;line-height:1}
+  .calSem{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:5px}
+  .calSem span{text-align:center;font-size:10px;color:var(--mut);font-weight:700}
+  .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+  .cal .d{aspect-ratio:1/1;border-radius:9px;display:grid;place-items:center;
+          font-size:12px;font-weight:700;background:var(--panel2);color:var(--mut);
+          border:1px solid var(--line);cursor:pointer}
+  .cal .d.vacio{background:none;border:0;cursor:default}
+  .cal .d.v{background:#00d68f;color:#04231a;border-color:#00d68f}
+  .cal .d.n{background:#f59e0b;color:#2b1f00;border-color:#f59e0b}
+  .cal .d.r{background:#ef4444;color:#fff;border-color:#ef4444}
+  .cal .d.hoy{outline:2px solid var(--acc2);outline-offset:1px}
+  .cal .d.sel{outline:2px solid #fff;outline-offset:1px}
+  .leyenda{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;font-size:11px;color:var(--mut)}
+  .leyenda span{display:flex;align-items:center;gap:5px}
+  .leyenda i{width:11px;height:11px;border-radius:3px;display:block}
+  .leyenda i.v{background:#00d68f} .leyenda i.n{background:#f59e0b}
+  .leyenda i.r{background:#ef4444} .leyenda i.g{background:#1c2430;border:1px solid var(--line)}
+  .resumenMes{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);
+              font-size:13px;color:var(--mut);line-height:1.6}
+  .resumenMes b{color:var(--txt)}
   .load{text-align:center;color:var(--mut);padding:40px 0;font-size:14px}
 </style>
 </head>
@@ -224,8 +247,27 @@
     </div>
 
     <div class="card">
-      <h3>&Uacute;ltimos d&iacute;as</h3>
-      <div id="bitacora" class="sub">Sin registros todavía.</div>
+      <div class="calHd">
+        <button class="navMes" onclick="mes(-1)">&lsaquo;</button>
+        <h3 id="mesNom" style="margin:0;flex:1;text-align:center"></h3>
+        <button class="navMes" onclick="mes(1)">&rsaquo;</button>
+      </div>
+      <div class="calSem">
+        <span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span>
+      </div>
+      <div class="cal" id="cal"></div>
+      <div class="leyenda">
+        <span><i class="v"></i>80% o m&aacute;s</span>
+        <span><i class="n"></i>50 a 79%</span>
+        <span><i class="r"></i>menos de 50%</span>
+        <span><i class="g"></i>sin registro</span>
+      </div>
+      <div class="resumenMes" id="resumenMes"></div>
+    </div>
+
+    <div class="card hide" id="cardDetalle">
+      <h3 id="detFecha"></h3>
+      <div id="detCuerpo"></div>
     </div>
   </section>
 
@@ -630,41 +672,90 @@ window.guardarDia = async function(){
 
 const estrellas = n => '\u2b50'.repeat(n||0);
 
+let MES = new Date(); MES.setDate(1);
+let DIA_SEL = null;
+
+const clase = p => p>=80?'v' : p>=50?'n' : 'r';
+
+window.mes = function(n){
+  MES.setMonth(MES.getMonth()+n);
+  DIA_SEL = null;
+  pintarBitacora();
+};
+
 function pintarBitacora(){
-  const box=$('bitacora');
-  const regs=[...DIAS].reverse().slice(0,10);
-  if(!regs.length){ box.className='sub'; box.innerHTML='Sin registros todav\u00eda.'; return; }
-  box.className=''; box.innerHTML='';
-  regs.forEach(r=>{
-    const cls=r.cumplimiento>=80?'p-ok':r.cumplimiento>=50?'p-mid':'p-bad';
+  const y=MES.getFullYear(), m=MES.getMonth();
+  $('mesNom').textContent = MES.toLocaleDateString('es-CO',{month:'long',year:'numeric'});
+
+  const primero = new Date(y,m,1);
+  const hueco = (primero.getDay()+6)%7;
+  const total = new Date(y,m+1,0).getDate();
+  const hoy = hoyISO();
+
+  const cal=$('cal'); cal.innerHTML='';
+  for(let i=0;i<hueco;i++){
+    const d=document.createElement('div'); d.className='d vacio'; cal.appendChild(d);
+  }
+  let conReg=0, suma=0, verdes=0;
+  for(let n=1;n<=total;n++){
+    const iso = y+'-'+String(m+1).padStart(2,'0')+'-'+String(n).padStart(2,'0');
+    const r = DIAS.find(x=>x.fecha===iso);
     const d=document.createElement('div');
-    d.className='reg';
-    let h='<div class="top"><b>'+fmt(r.fecha)+'</b>'+
-          '<span class="pill '+cls+'">'+r.cumplimiento+'%</span>'+
-          '<span style="margin-left:auto">'+estrellas(r.nota)+'</span></div>';
-    h+= r.resumen ? '<p>'+esc(r.resumen)+'</p>'
-                  : '<p style="color:#8b98a8">Sin resumen</p>';
-    if(r.comentario) h+='<div class="coach"><b>Entrenador</b>'+esc(r.comentario)+'</div>';
-    d.innerHTML=h;
-    if(!esMio){
-      const st=document.createElement('div'); st.className='stars';
-      for(let i=1;i<=5;i++){
-        const b=document.createElement('button');
-        b.textContent='\u2b50'; if(r.nota>=i) b.className='on';
-        b.onclick=()=>calificar(r.id,i);
-        st.appendChild(b);
-      }
-      d.appendChild(st);
-      const ta=document.createElement('input');
-      ta.placeholder='Comentario para este d\u00eda';
-      ta.value=r.comentario||''; ta.style.marginTop='8px';
-      ta.onkeydown=e=>{ if(e.key==='Enter') comentar(r.id, ta.value); };
-      ta.onblur=()=>{ if((r.comentario||'')!==ta.value) comentar(r.id, ta.value); };
-      d.appendChild(ta);
-    }
-    box.appendChild(d);
-  });
+    d.className='d'+(r?' '+clase(r.cumplimiento):'')+(iso===hoy?' hoy':'')+(iso===DIA_SEL?' sel':'');
+    d.textContent=n;
+    if(r){ conReg++; suma+=r.cumplimiento; if(r.cumplimiento>=80) verdes++; }
+    d.onclick=()=>{ DIA_SEL = (DIA_SEL===iso? null : iso); pintarBitacora(); };
+    cal.appendChild(d);
+  }
+
+  $('resumenMes').innerHTML = conReg
+    ? 'Registraste <b>'+conReg+'</b> de '+total+' d\u00edas \u00b7 promedio <b>'+
+      Math.round(suma/conReg)+'%</b> \u00b7 <b>'+verdes+'</b> d\u00edas en verde'
+    : 'Sin registros en este mes.';
+
+  pintarDetalle();
 }
+
+function pintarDetalle(){
+  const card=$('cardDetalle');
+  if(!DIA_SEL){ card.classList.add('hide'); return; }
+  card.classList.remove('hide');
+  const r = DIAS.find(x=>x.fecha===DIA_SEL);
+  $('detFecha').textContent = new Date(DIA_SEL+'T00:00:00')
+    .toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long'});
+  const c=$('detCuerpo'); c.innerHTML='';
+
+  if(!r){ c.innerHTML='<div class="sub">Ese d\u00eda no se registr\u00f3 nada.</div>'; return; }
+
+  const cls=clase(r.cumplimiento);
+  let h='<div class="top" style="display:flex;align-items:center;gap:8px;margin-bottom:8px">'+
+        '<span class="pill p-'+(cls==='v'?'ok':cls==='n'?'mid':'bad')+'">'+r.cumplimiento+'%</span>'+
+        '<span>'+estrellas(r.nota)+'</span></div>';
+  h+= (r.habitos||[]).map(x=>'<div class="hab flat'+(x.ok?' ok':'')+'">'+
+        '<div class="chk">\u2713</div><div><b>'+esc(x.n)+'</b></div></div>').join('');
+  h+= r.resumen ? '<p style="margin:10px 0 0;white-space:pre-wrap;line-height:1.5">'+esc(r.resumen)+'</p>'
+                : '<p style="margin:10px 0 0;color:#8b98a8">Sin resumen escrito.</p>';
+  if(r.comentario) h+='<div class="coach"><b>Entrenador</b>'+esc(r.comentario)+'</div>';
+  c.innerHTML=h;
+
+  if(!esMio){
+    const st=document.createElement('div'); st.className='stars';
+    for(let i=1;i<=5;i++){
+      const b=document.createElement('button');
+      b.textContent='\u2b50'; if(r.nota>=i) b.className='on';
+      b.onclick=()=>calificar(r.id,i);
+      st.appendChild(b);
+    }
+    c.appendChild(st);
+    const ta=document.createElement('input');
+    ta.placeholder='Comentario para este d\u00eda';
+    ta.value=r.comentario||''; ta.style.marginTop='8px';
+    ta.onkeydown=e=>{ if(e.key==='Enter') comentar(r.id, ta.value); };
+    ta.onblur=()=>{ if((r.comentario||'')!==ta.value) comentar(r.id, ta.value); };
+    c.appendChild(ta);
+  }
+}
+
 async function calificar(id,n){
   const {error}=await sb.from('dias').update({nota:n}).eq('id',id);
   if(error){ flash('No se pudo calificar: '+error.message, true); return; }
