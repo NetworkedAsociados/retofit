@@ -311,7 +311,6 @@
       <button class="btn verde" onclick="agregarHabito()">Agregar h&aacute;bito</button>
       <div style="margin-top:14px"><label>H&aacute;bitos de este cliente</label>
       <div id="hLista"></div></div>
-      <button class="btn" onclick="guardarHabitos()">Guardar h&aacute;bitos</button>
       <div class="pista">Estos son los que el cliente marca cada d&iacute;a en su pantalla de Inicio.</div>
     </div>
 
@@ -420,7 +419,7 @@
       </div>
       <div style="margin-top:12px"><label>Ejercicios de este d&iacute;a</label>
       <div id="rLista"></div></div>
-      <button class="btn" onclick="guardarRutina()">Guardar rutina</button>
+      <button class="btn" onclick="guardarRutina()">Guardar t&iacute;tulo y orden</button>
       <button class="btn danger" onclick="borrarRutina()">Eliminar la rutina de este d&iacute;a</button>
       <div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px">
         <label>Copiar esta rutina a otros d&iacute;as</label>
@@ -961,25 +960,31 @@ function pintarHabLista(){
       (h.d? '<small style="display:block;color:#8b98a8;font-size:11px">'+esc(h.d)+'</small>':'')+'</span>';
     const x=document.createElement('button');
     x.className='x'; x.textContent='\u2715'; x.title='Quitar';
-    x.onclick=()=>{ EDIT_HAB.splice(i,1); pintarHabLista(); };
+    x.onclick=async()=>{
+      EDIT_HAB.splice(i,1); pintarHabLista();
+      await guardarHabitos('H\u00e1bito eliminado');
+    };
     d.appendChild(x);
     l.appendChild(d);
   });
 }
-window.agregarHabito = function(){
+window.agregarHabito = async function(){
   const n=$('hNuevo').value.trim();
   if(!n){ flash('Escribe el h\u00e1bito', true); return; }
   EDIT_HAB.push({n, d:$('hDet').value.trim()});
   $('hNuevo').value=''; $('hDet').value=''; $('hNuevo').focus();
   pintarHabLista();
+  await guardarHabitos('H\u00e1bito agregado \u2713');
 };
-window.guardarHabitos = async function(){
+async function guardarHabitos(msg){
   const items=EDIT_HAB.map(h=>({n:h.n, d:h.d||''}));
   const {error}=await sb.from('habitos_plan').upsert(
     {cliente_id:viewId, items}, {onConflict:'cliente_id'});
   if(error){ flash('No se pudo guardar: '+error.message, true); return; }
-  await pintarInicio(); flash('H\u00e1bitos guardados \u2713');
-};
+  await pintarInicio();
+  flash(msg||'H\u00e1bitos guardados \u2713');
+}
+window.guardarHabitos = guardarHabitos;
 
 /* ================= MEDIDAS ================= */
 async function pintarMedidas(){
@@ -1256,16 +1261,20 @@ function pintarLista(){
     d.innerHTML='<div class="n">'+(i+1)+'</div><span>'+esc(e)+'</span>';
     const x=document.createElement('button');
     x.className='x'; x.textContent='\u2715'; x.title='Quitar';
-    x.onclick=()=>{ EDIT_EJ.splice(i,1); pintarLista(); };
+    x.onclick=async()=>{
+      EDIT_EJ.splice(i,1); pintarLista();
+      await guardarRutina('Ejercicio eliminado');
+    };
     d.appendChild(x);
     l.appendChild(d);
   });
 }
-window.agregarEjercicio = function(){
+window.agregarEjercicio = async function(){
   const i=$('rNuevo'), v=i.value.trim();
   if(!v){ flash('Escribe el ejercicio', true); return; }
   EDIT_EJ.push(v); pintarLista();
   i.value=''; i.focus();
+  await guardarRutina('Ejercicio agregado \u2713');
 };
 $('rNuevo') && $('rNuevo').addEventListener('keydown', e=>{
   if(e.key==='Enter'){ e.preventDefault(); window.agregarEjercicio(); }
@@ -1274,15 +1283,19 @@ $('rNuevo') && $('rNuevo').addEventListener('keydown', e=>{
   if(e.key==='Enter'){ e.preventDefault(); window.agregarHabito(); }
 }));
 
-window.guardarRutina = async function(){
+async function guardarRutina(msg){
   const i=+$('rDia').value;
   const ej=[...EDIT_EJ];
   const {error}=await sb.from('rutinas').upsert(
     {cliente_id:viewId, dia_semana:i, titulo:$('rTit').value.trim(), ejercicios:ej},
     {onConflict:'cliente_id,dia_semana'});
   if(error){ flash('No se pudo guardar: '+error.message, true); return; }
-  await pintarPlan(); flash('Rutina de '+DIAS_SEM[i]+' guardada \u2713');
-};
+  const dia=i;
+  await pintarPlan();
+  $('rDia').value=dia; cargarRutDia();
+  flash(msg||'Rutina de '+DIAS_SEM[dia]+' guardada \u2713');
+}
+window.guardarRutina = guardarRutina;
 
 window.borrarRutina = async function(){
   const i=+$('rDia').value;
