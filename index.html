@@ -151,6 +151,7 @@
            letter-spacing:.6px;text-transform:uppercase;margin-bottom:10px}
   .soonTxt{margin:0 0 10px;font-size:13.5px;line-height:1.6;color:var(--mut)}
   .soonTxt b{color:var(--txt)}
+  .btn.verde{background:var(--acc);color:#04231a;border:0}
   .btn.danger{background:#2b1414;color:#ff8f8f;border:1px solid #4a1f1f}
   .dias{display:flex;gap:6px;margin:8px 0 4px}
   .dias button{flex:1;border:1px solid var(--line);background:var(--panel2);color:var(--mut);
@@ -351,8 +352,16 @@
       <select id="rDia" onchange="cargarRutDia()"></select>
       <div style="margin-top:10px"><label>T&iacute;tulo</label>
       <input id="rTit" placeholder="Pecho y tr&iacute;ceps"></div>
-      <div style="margin-top:10px"><label>Ejercicios (uno por l&iacute;nea)</label>
-      <textarea id="rEj" placeholder="Press banca 4x10&#10;Fondos 3x12"></textarea></div>
+      <div style="margin-top:10px"><label>Agregar un ejercicio</label>
+        <div style="display:flex;gap:8px">
+          <input id="rNuevo" placeholder="Press banca 4x10" style="flex:1">
+          <button class="btn verde" style="margin:0;width:auto;padding:10px 16px"
+            onclick="agregarEjercicio()">Agregar</button>
+        </div>
+      </div>
+      <div style="margin-top:12px"><label>Lista de ejercicios (uno por l&iacute;nea)</label>
+      <textarea id="rEj" placeholder="Press banca 4x10&#10;Fondos 3x12"></textarea>
+      <div class="pista">Cada l&iacute;nea es un ejercicio que el cliente va a poder chulear.</div></div>
       <button class="btn" onclick="guardarRutina()">Guardar rutina</button>
       <button class="btn danger" onclick="borrarRutina()">Eliminar la rutina de este d&iacute;a</button>
       <div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px">
@@ -488,7 +497,11 @@ let PLAS=[], MED=[], DIAS=[], FOT={}, ANTES=null, PROG=[], SEL=0, FOTOS=[], ANG=
 const $ = id => document.getElementById(id);
 function contarRut(total){
   const c=$('rutCont');
-  if(c) c.textContent = HECHA.length+' de '+total+' ejercicios hechos';
+  if(!c) return;
+  const r=RUT[(new Date().getDay()+6)%7];
+  const lista=(r && r.ejercicios)?r.ejercicios:[];
+  const n=HECHA.filter(x=>lista.includes(x)).length;
+  c.textContent = n+' de '+total+' ejercicios hechos';
 }
 function comidasHoy(){
   const c=COM[(new Date().getDay()+6)%7];
@@ -703,8 +716,10 @@ function pintarHab(){
 function pctDia(){
   const partes=[];
   if(HOY.length) partes.push(HOY.filter(x=>x.ok).length/HOY.length);
-  const tot=totalEjerciciosHoy();
-  if(tot) partes.push(HECHA.length/tot);
+  const r=RUT[(new Date().getDay()+6)%7];
+  const lista=(r && r.ejercicios)?r.ejercicios:[];
+  const tot=lista.length;
+  if(tot) partes.push(HECHA.filter(x=>lista.includes(x)).length/tot);
   const tc=comidasHoy();
   if(tc) partes.push(COMH.length/tc);
   if(!partes.length) return 0;
@@ -1112,6 +1127,18 @@ window.cargarRutDia = function(){
   $('rTit').value = r ? (r.titulo||'') : '';
   $('rEj').value = r && r.ejercicios ? r.ejercicios.join('\n') : '';
 };
+window.agregarEjercicio = function(){
+  const i=$('rNuevo'), v=i.value.trim();
+  if(!v){ flash('Escribe el ejercicio', true); return; }
+  const t=$('rEj');
+  t.value = t.value.trim() ? t.value.replace(/\s+$/,'')+'\n'+v : v;
+  i.value=''; i.focus();
+  t.scrollTop = t.scrollHeight;
+};
+$('rNuevo') && $('rNuevo').addEventListener('keydown', e=>{
+  if(e.key==='Enter'){ e.preventDefault(); window.agregarEjercicio(); }
+});
+
 window.guardarRutina = async function(){
   const i=+$('rDia').value;
   const ej=$('rEj').value.split('\n').map(x=>x.trim()).filter(Boolean);
