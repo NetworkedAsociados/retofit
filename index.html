@@ -722,14 +722,10 @@ async function cargarCliente(id){
   HABP = (hp.data && hp.data.items) ? hp.data.items : [];
   REG_HOY = DIAS.find(x=>x.fecha===hoyISO()) || null;
   const guardados = (REG_HOY && Array.isArray(REG_HOY.habitos)) ? REG_HOY.habitos : [];
-  if(HABP.length){
-    HOY = HABP.map(h=>{
-      const g = guardados.find(x=>x.n===h.n);
-      return {n:h.n, d:h.d||'', ok: g ? !!g.ok : false};
-    });
-  } else {
-    HOY = guardados.map(x=>({...x}));
-  }
+  HOY = HABP.map(h=>{
+    const g = guardados.find(x=>x.n===h.n);
+    return {n:h.n, d:h.d||'', ok: g ? !!g.ok : false};
+  });
   HECHA = (REG_HOY && REG_HOY.rutina_hecha) ? REG_HOY.rutina_hecha : [];
   COMH  = (REG_HOY && REG_HOY.comida_hecha) ? REG_HOY.comida_hecha : [];
 }
