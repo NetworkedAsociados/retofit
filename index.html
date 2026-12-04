@@ -145,6 +145,12 @@
   .aviso{background:#2b2210;border:1px solid #4a3a10;color:#ffd79a;border-radius:10px;
          padding:10px;font-size:12.5px;line-height:1.5}
   .pista{font-size:11px;color:var(--mut);margin-top:3px;line-height:1.35}
+  .soon{position:relative;border-style:dashed;opacity:.92}
+  .soonTag{display:inline-block;background:#332a0c;color:var(--gold);border:1px solid #4d411d;
+           border-radius:99px;padding:3px 10px;font-size:10px;font-weight:800;
+           letter-spacing:.6px;text-transform:uppercase;margin-bottom:10px}
+  .soonTxt{margin:0 0 10px;font-size:13.5px;line-height:1.6;color:var(--mut)}
+  .soonTxt b{color:var(--txt)}
   .load{text-align:center;color:var(--mut);padding:40px 0;font-size:14px}
 </style>
 </head>
@@ -332,25 +338,31 @@
 
   <section id="s-retos" class="hide">
     <div class="card">
-      <h3>Mis plantillas</h3>
-      <div id="plantillas" class="load">Cargando...</div>
-    </div>
-    <div class="card">
-      <h3>Crear plantilla</h3>
-      <label>Nombre del reto</label>
-      <input id="pNom" placeholder="Reto 60 días — Fuerza">
-      <div class="grid2" style="margin-top:10px">
-        <div><label>Duración (días)</label><input id="pDias" type="number" value="60"></div>
-        <div><label>Entrenos / semana</label><input id="pFrec" type="number" value="4"></div>
-      </div>
-      <button class="btn" onclick="crearPlantilla()">Crear plantilla</button>
-    </div>
-    <div class="card">
-      <h3>Asignar reto a un cliente</h3>
+      <h3>Asignar un reto</h3>
       <label>Cliente</label><select id="aCli"></select>
-      <div style="margin-top:10px"><label>Plantilla</label><select id="aPla"></select></div>
-      <div style="margin-top:10px"><label>Fecha de inicio</label><input id="aFec" type="date"></div>
+      <div style="margin-top:10px"><label>Nombre del reto</label>
+      <input id="aNom" placeholder="Reto 90 d&iacute;as &mdash; Definici&oacute;n"></div>
+      <div class="grid2" style="margin-top:10px">
+        <div><label>Duraci&oacute;n (d&iacute;as)</label><input id="aDias" type="number" value="90"></div>
+        <div><label>Fecha de inicio</label><input id="aFec" type="date"></div>
+      </div>
       <button class="btn" onclick="asignarReto()">Asignar reto</button>
+      <div class="sub" style="margin-top:8px">Si el cliente ya ten&iacute;a un reto activo, este lo reemplaza.</div>
+    </div>
+
+    <div class="card" id="cardRetosActivos">
+      <h3>Retos en curso</h3>
+      <div id="retosActivos" class="sub">Cargando...</div>
+    </div>
+
+    <div class="card soon">
+      <div class="soonTag">Pr&oacute;ximamente</div>
+      <h3 style="margin-top:0">Plantillas de reto</h3>
+      <p class="soonTxt">Escribe un reto <b>una sola vez</b> y repártelo a todos tus clientes con un toque.
+      Cada uno arranca en su propio d&iacute;a 1, con su rutina, su comida y sus h&aacute;bitos, sin que se mezclen.</p>
+      <p class="soonTxt">Con 2 clientes se asigna a mano en 30 segundos. Con 10, una plantilla te ahorra
+      la tarde entera. El d&iacute;a que tengas la agenda llena, esto es lo que te deja crecer sin trabajar m&aacute;s.</p>
+      <button class="btn sec" disabled>Disponible cuando crezca tu lista</button>
     </div>
   </section>
 
@@ -930,35 +942,36 @@ function abrirCliente(c){
 window.volverClientes = function(){ viewId=null; esMio=true; construirNav(); };
 
 async function cargarRetos(){
-  const {data:pl} = await sb.from('plantillas').select('*').eq('entrenador_id',me.id);
-  const p=$('plantillas'); p.className='';
-  p.innerHTML = (pl&&pl.length)
-    ? pl.map(x=>'<div class="hab flat"><div style="flex:1"><b>'+x.nombre+'</b>'+
-        '<small>'+x.dias+' días · '+x.frecuencia+' entrenos por semana</small></div></div>').join('')
-    : '<div class="sub">Todavía no has creado plantillas.</div>';
-  $('aPla').innerHTML=(pl||[]).map(x=>'<option value="'+x.id+'">'+x.nombre+'</option>').join('');
-  window._PL=pl||[];
   const {data:cl} = await sb.from('perfiles').select('*').eq('entrenador_id',me.id);
-  $('aCli').innerHTML=(cl||[]).map(c=>'<option value="'+c.id+'">'+c.nombre+'</option>').join('');
+  const cls=cl||[];
+  $('aCli').innerHTML=cls.map(c=>'<option value="'+c.id+'">'+esc(c.nombre)+'</option>').join('');
   if(!$('aFec').value) $('aFec').value=hoyISO();
+
+  const box=$('retosActivos');
+  if(!cls.length){ box.className='sub'; box.textContent='No tienes clientes asignados.'; return; }
+  const {data:rs} = await sb.from('retos').select('*')
+    .in('cliente_id', cls.map(c=>c.id)).eq('activo',true);
+  box.className='';
+  box.innerHTML = cls.map(c=>{
+    const r=(rs||[]).find(x=>x.cliente_id===c.id);
+    if(!r) return '<div class="hab flat"><div style="flex:1"><b>'+esc(c.nombre)+
+      '</b><small>Sin reto asignado</small></div></div>';
+    const d=Math.min(r.dias, Math.floor((Date.now()-new Date(r.inicio+'T00:00:00'))/86400000)+1);
+    return '<div class="hab flat"><div style="flex:1"><b>'+esc(c.nombre)+'</b><small>'+
+      esc(r.nombre)+' \u00b7 d\u00eda '+d+' de '+r.dias+'</small></div></div>';
+  }).join('');
 }
-window.crearPlantilla = async function(){
-  const n=$('pNom').value.trim();
-  if(!n){ flash('Ponle nombre al reto', true); return; }
-  const {error}=await sb.from('plantillas').insert({entrenador_id:me.id, nombre:n,
-    dias:+$('pDias').value||30, frecuencia:+$('pFrec').value||3});
-  if(error){ flash('No se pudo crear', true); return; }
-  $('pNom').value=''; cargarRetos(); flash('Plantilla creada ✓');
-};
+
 window.asignarReto = async function(){
-  const cid=$('aCli').value, pid=$('aPla').value;
-  if(!cid||!pid){ flash('Falta cliente o plantilla', true); return; }
-  const pl=window._PL.find(x=>x.id===pid);
+  const cid=$('aCli').value, nom=$('aNom').value.trim();
+  if(!cid){ flash('Escoge un cliente', true); return; }
+  if(!nom){ flash('Ponle nombre al reto', true); return; }
   await sb.from('retos').update({activo:false}).eq('cliente_id',cid);
-  const {error}=await sb.from('retos').insert({cliente_id:cid, nombre:pl.nombre,
-    dias:pl.dias, inicio:$('aFec').value, activo:true});
-  if(error){ flash('No se pudo asignar', true); return; }
-  flash('Reto asignado ✓');
+  const {error}=await sb.from('retos').insert({cliente_id:cid, nombre:nom,
+    dias:+$('aDias').value||30, inicio:$('aFec').value||hoyISO(), activo:true});
+  if(error){ flash('No se pudo asignar: '+error.message, true); return; }
+  $('aNom').value='';
+  cargarRetos(); flash('Reto asignado \u2713');
 };
 
 /* ================= DUEÑO ================= */
