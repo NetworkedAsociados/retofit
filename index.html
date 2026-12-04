@@ -180,6 +180,14 @@
   .resumenMes{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);
               font-size:13px;color:var(--mut);line-height:1.6}
   .resumenMes b{color:var(--txt)}
+  .ejItem{display:flex;align-items:center;gap:10px;padding:10px 11px;border:1px solid var(--line);
+          border-radius:11px;margin-bottom:7px;background:var(--panel2)}
+  .ejItem .n{width:22px;height:22px;border-radius:6px;background:#0a0f16;color:var(--mut);
+             display:grid;place-items:center;font-size:11px;font-weight:800;flex:0 0 auto}
+  .ejItem span{flex:1;font-size:14px}
+  .ejItem .x{border:0;background:none;color:#ff8f8f;font-size:18px;cursor:pointer;
+             padding:0 4px;line-height:1}
+  .ejVacio{font-size:13px;color:var(--mut);padding:10px 0}
   .comidaChk{display:flex;align-items:flex-start;gap:10px;padding:11px;border:1px solid var(--line);
              border-radius:12px;margin-bottom:8px;background:var(--panel2);cursor:pointer}
   .comidaChk.flat{cursor:default}
@@ -359,9 +367,8 @@
             onclick="agregarEjercicio()">Agregar</button>
         </div>
       </div>
-      <div style="margin-top:12px"><label>Lista de ejercicios (uno por l&iacute;nea)</label>
-      <textarea id="rEj" placeholder="Press banca 4x10&#10;Fondos 3x12"></textarea>
-      <div class="pista">Cada l&iacute;nea es un ejercicio que el cliente va a poder chulear.</div></div>
+      <div style="margin-top:12px"><label>Ejercicios de este d&iacute;a</label>
+      <div id="rLista"></div></div>
       <button class="btn" onclick="guardarRutina()">Guardar rutina</button>
       <button class="btn danger" onclick="borrarRutina()">Eliminar la rutina de este d&iacute;a</button>
       <div style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px">
@@ -1122,18 +1129,36 @@ async function pintarPlan(){
   }
 }
 
+let EDIT_EJ=[];
 window.cargarRutDia = function(){
   const i=+$('rDia').value, r=RUT[i];
   $('rTit').value = r ? (r.titulo||'') : '';
-  $('rEj').value = r && r.ejercicios ? r.ejercicios.join('\n') : '';
+  EDIT_EJ = (r && r.ejercicios) ? [...r.ejercicios] : [];
+  pintarLista();
 };
+function pintarLista(){
+  const l=$('rLista'); if(!l) return;
+  l.innerHTML='';
+  if(!EDIT_EJ.length){
+    l.innerHTML='<div class="ejVacio">Sin ejercicios. Agrega el primero arriba.</div>';
+    return;
+  }
+  EDIT_EJ.forEach((e,i)=>{
+    const d=document.createElement('div');
+    d.className='ejItem';
+    d.innerHTML='<div class="n">'+(i+1)+'</div><span>'+esc(e)+'</span>';
+    const x=document.createElement('button');
+    x.className='x'; x.textContent='\u2715'; x.title='Quitar';
+    x.onclick=()=>{ EDIT_EJ.splice(i,1); pintarLista(); };
+    d.appendChild(x);
+    l.appendChild(d);
+  });
+}
 window.agregarEjercicio = function(){
   const i=$('rNuevo'), v=i.value.trim();
   if(!v){ flash('Escribe el ejercicio', true); return; }
-  const t=$('rEj');
-  t.value = t.value.trim() ? t.value.replace(/\s+$/,'')+'\n'+v : v;
+  EDIT_EJ.push(v); pintarLista();
   i.value=''; i.focus();
-  t.scrollTop = t.scrollHeight;
 };
 $('rNuevo') && $('rNuevo').addEventListener('keydown', e=>{
   if(e.key==='Enter'){ e.preventDefault(); window.agregarEjercicio(); }
@@ -1141,7 +1166,7 @@ $('rNuevo') && $('rNuevo').addEventListener('keydown', e=>{
 
 window.guardarRutina = async function(){
   const i=+$('rDia').value;
-  const ej=$('rEj').value.split('\n').map(x=>x.trim()).filter(Boolean);
+  const ej=[...EDIT_EJ];
   const {error}=await sb.from('rutinas').upsert(
     {cliente_id:viewId, dia_semana:i, titulo:$('rTit').value.trim(), ejercicios:ej},
     {onConflict:'cliente_id,dia_semana'});
@@ -1161,7 +1186,7 @@ window.borrarRutina = async function(){
 };
 window.copiarRutina = async function(){
   const tit=$('rTit').value.trim();
-  const ej=$('rEj').value.split('\n').map(x=>x.trim()).filter(Boolean);
+  const ej=[...EDIT_EJ];
   if(!ej.length){ flash('Escribe los ejercicios primero', true); return; }
   const ds=diasMarcados('diasRut');
   if(!ds.length){ flash('Marca a qu\u00e9 d\u00edas copiarla', true); return; }
