@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RETOFIT — Reto de cambio físico</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c2430; --line:#263040;
+    --txt:#e6edf3; --mut:#8b98a8; --acc:#00d68f; --acc2:#0ea5e9;
+    --warn:#f59e0b; --bad:#ef4444; --gold:#d4af37;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--txt);
+       font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:84px}
+  .wrap{max-width:560px;margin:0 auto;padding:14px}
+  header{position:sticky;top:0;z-index:20;background:rgba(13,17,23,.96);
+         backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  .hd{max-width:560px;margin:0 auto;padding:11px 14px;display:flex;align-items:center;gap:10px}
+  .logo{font-weight:800;letter-spacing:.5px;font-size:15px}
+  .logo span{color:var(--acc)}
+  .roles{margin-left:auto;display:flex;background:var(--panel2);border-radius:999px;padding:3px;gap:2px}
+  .roles button{border:0;background:transparent;color:var(--mut);font-size:11px;font-weight:700;
+                padding:6px 10px;border-radius:999px;cursor:pointer}
+  .roles button.on{background:var(--acc);color:#04231a}
+  .roles button.on.adm{background:var(--gold);color:#241c00}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+  .card h3{margin:0 0 10px;font-size:13px;letter-spacing:.4px;color:var(--mut);text-transform:uppercase}
+  .hero{background:linear-gradient(145deg,#12351f,#0d1117 70%);border-color:#1d4d33}
+  .hero.gold{background:linear-gradient(145deg,#332a0c,#0d1117 70%);border-color:#4d411d}
+  .big{font-size:40px;font-weight:800;line-height:1}
+  .sub{color:var(--mut);font-size:13px;margin-top:4px}
+  .bar{height:9px;background:#0a0f16;border-radius:99px;overflow:hidden;margin-top:12px;border:1px solid var(--line)}
+  .bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+  .bar>i.g{background:linear-gradient(90deg,var(--gold),#f0d98a)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .stat{background:var(--panel2);border-radius:12px;padding:10px;text-align:center}
+  .stat b{display:block;font-size:20px}
+  .stat small{color:var(--mut);font-size:11px}
+  label{display:block;font-size:12px;color:var(--mut);margin:0 0 4px}
+  input,select{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--txt);
+        border-radius:10px;padding:10px;font-size:15px;font-family:inherit}
+  input:focus,select:focus{outline:2px solid var(--acc);outline-offset:-1px}
+  .btn{display:block;width:100%;border:0;border-radius:12px;padding:13px;font-size:15px;font-weight:700;
+       background:var(--acc);color:#04231a;cursor:pointer;margin-top:12px}
+  .btn.sec{background:var(--panel2);color:var(--txt);border:1px solid var(--line)}
+  .btn.gold{background:var(--gold);color:#241c00}
+  .btn.red{background:#2b1414;color:var(--bad);border:1px solid #4a1f1f}
+  .hab{display:flex;align-items:center;gap:10px;padding:11px;border:1px solid var(--line);
+       border-radius:12px;margin-bottom:8px;cursor:pointer;background:var(--panel2)}
+  .hab.ok{border-color:var(--acc);background:#0f2a21}
+  .hab.flat{cursor:default}
+  .chk{width:24px;height:24px;border-radius:7px;border:2px solid var(--line);flex:0 0 auto;
+       display:grid;place-items:center;font-size:14px;color:transparent}
+  .hab.ok .chk{background:var(--acc);border-color:var(--acc);color:#04231a}
+  .hab small{display:block;color:var(--mut);font-size:11px}
+  nav{position:fixed;bottom:0;left:0;right:0;background:var(--panel);border-top:1px solid var(--line);z-index:30}
+  .nv{max-width:560px;margin:0 auto;display:flex}
+  .nv button{flex:1;border:0;background:transparent;color:var(--mut);padding:10px 2px 14px;
+             font-size:10px;cursor:pointer;display:flex;flex-direction:column;gap:3px;align-items:center}
+  .nv button i{font-size:19px;font-style:normal}
+  .nv button.on{color:var(--acc)}
+  #appA .nv button.on{color:var(--gold)}
+  .hide{display:none}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;color:var(--mut);font-weight:600;font-size:11px;text-transform:uppercase;padding:6px 4px}
+  td{padding:9px 4px;border-top:1px solid var(--line)}
+  .pill{font-size:11px;padding:3px 8px;border-radius:99px;font-weight:700;white-space:nowrap}
+  .p-ok{background:#0f2a21;color:var(--acc)}
+  .p-mid{background:#2b2210;color:var(--warn)}
+  .p-bad{background:#2b1414;color:var(--bad)}
+  .p-gold{background:#332a0c;color:var(--gold)}
+  .photo{aspect-ratio:3/4;background:var(--panel2);border:1px dashed var(--line);border-radius:12px;
+         display:grid;place-items:center;color:var(--mut);font-size:12px;text-align:center;
+         overflow:hidden;cursor:pointer;position:relative}
+  .photo img{width:100%;height:100%;object-fit:cover}
+  .photo b{position:absolute;top:6px;left:6px;background:rgba(0,0,0,.6);padding:2px 7px;
+           border-radius:6px;font-size:10px;color:#fff}
+  .cli{display:flex;align-items:center;gap:11px;padding:11px 0;border-top:1px solid var(--line);cursor:pointer}
+  .av{width:40px;height:40px;border-radius:50%;background:var(--panel2);display:grid;place-items:center;
+      font-weight:800;color:var(--acc);flex:0 0 auto}
+  .av.me{background:#332a0c;color:var(--gold)}
+  .cli b{display:block;font-size:14px}
+  .cli small{color:var(--mut);font-size:12px}
+  svg.chart{width:100%;height:150px;display:block}
+  .flash{position:fixed;left:50%;transform:translateX(-50%);bottom:92px;background:var(--acc);
+         color:#04231a;font-weight:700;padding:10px 18px;border-radius:99px;font-size:13px;
+         z-index:60;opacity:0;transition:.3s;pointer-events:none;max-width:90%;text-align:center}
+  .flash.on{opacity:1}
+  .streak{font-size:13px;color:var(--warn);font-weight:700}
+  .sw{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);
+      border-radius:12px;margin-bottom:8px;background:var(--panel2);cursor:pointer}
+  .sw b{display:block;font-size:14px}
+  .sw small{color:var(--mut);font-size:11px;display:block}
+  .tog{width:44px;height:25px;border-radius:99px;background:#0a0f16;border:1px solid var(--line);
+       flex:0 0 auto;position:relative;transition:.2s}
+  .tog::after{content:'';position:absolute;top:2px;left:2px;width:19px;height:19px;border-radius:50%;
+              background:var(--mut);transition:.2s}
+  .sw.on .tog{background:#0f2a21;border-color:var(--acc)}
+  .sw.on .tog::after{left:21px;background:var(--acc)}
+  .warnbox{background:#2b1414;border:1px solid #4a1f1f;color:#ffb4b4;border-radius:12px;
+           padding:11px;font-size:13px;margin-top:10px}
+  .okbox{background:#0f2a21;border:1px solid #1d4d33;color:#a7f3d0;border-radius:12px;
+         padding:11px;font-size:13px;margin-top:10px}
+  .lock{opacity:.4;pointer-events:none}
+</style>
+</head>
+<body>
+
+<header><div class="hd">
+  <div class="logo">RETO<span>FIT</span></div>
+  <div class="roles">
+    <button id="rC" class="on" onclick="setRole('c')">Cliente</button>
+    <button id="rE" onclick="setRole('e')">Entrenador</button>
+    <button id="rA" onclick="setRole('a')">Dueño</button>
+  </div>
+</div></header>
+
+<!-- ============ VISTA CLIENTE (tú entrenando) ============ -->
+<div id="appC">
+  <div class="wrap">
+
+    <section id="c-inicio">
+      <div class="card hero">
+        <div class="sub">Reto 90 días · Definición</div>
+        <div class="big" id="diaN">32</div>
+        <div class="sub">de 90 días · faltan <b id="faltan">58</b></div>
+        <div class="bar"><i id="barP" style="width:35%"></i></div>
+        <div style="margin-top:10px" class="streak">🔥 Racha: <span id="racha">6</span> días seguidos</div>
+      </div>
+
+      <div class="grid3">
+        <div class="stat"><b id="sPeso">84.2</b><small>kg hoy</small></div>
+        <div class="stat"><b id="sDif">-3.8</b><small>kg perdidos</small></div>
+        <div class="stat"><b id="sCum">0%</b><small>cumplimiento</small></div>
+      </div>
+
+      <div class="card">
+        <h3>Hoy · <span id="fechaHoy"></span></h3>
+        <div id="habList"></div>
+        <button class="btn" onclick="guardarDia()">Guardar el día</button>
+      </div>
+
+      <div class="card">
+        <h3>Mi entrenador</h3>
+        <div class="cli" style="border:0;padding-top:0">
+          <div class="av">M</div>
+          <div style="flex:1"><b id="nomEnt">Mauricio G.</b><small>Te ajustó la rutina hace 2 días</small></div>
+          <span class="pill p-ok">activo</span>
+        </div>
+        <div class="sub">Él puede ver tus medidas, tus fotos y tu cumplimiento, y cambiarte la rutina.</div>
+      </div>
+    </section>
+
+    <section id="c-medidas" class="hide">
+      <div class="card">
+        <h3>Evolución del peso</h3>
+        <svg class="chart" id="chart" viewBox="0 0 320 150" preserveAspectRatio="none"></svg>
+        <div class="sub" id="chartLbl"></div>
+      </div>
+      <div class="card">
+        <h3>Registrar medidas de hoy</h3>
+        <div class="grid2">
+          <div><label>Peso (kg)</label><input id="mPeso" type="number" step="0.1" placeholder="84.2"></div>
+          <div><label>Cintura (cm)</label><input id="mCint" type="number" step="0.5" placeholder="92"></div>
+          <div><label>Pecho (cm)</label><input id="mPech" type="number" step="0.5" placeholder="101"></div>
+          <div><label>Brazo (cm)</label><input id="mBraz" type="number" step="0.5" placeholder="36"></div>
+          <div><label>Pierna (cm)</label><input id="mPier" type="number" step="0.5" placeholder="57"></div>
+          <div><label>Cadera (cm)</label><input id="mCad" type="number" step="0.5" placeholder="98"></div>
+        </div>
+        <button class="btn" onclick="guardarMedidas()">Guardar medidas</button>
+      </div>
+      <div class="card">
+        <h3>Historial</h3>
+        <table><thead><tr><th>Fecha</th><th>Peso</th><th>Cintura</th></tr></thead>
+        <tbody id="histBody"></tbody></table>
+      </div>
+    </section>
+
+    <section id="c-fotos" class="hide">
+      <div class="card">
+        <h3>Antes vs Hoy</h3>
+        <div class="grid2">
+          <div class="photo" onclick="pickFoto('antes')" id="fAntes"><b>DÍA 1</b><span>Toca para subir</span></div>
+          <div class="photo" onclick="pickFoto('hoy')" id="fHoy"><b>DÍA 32</b><span>Toca para subir</span></div>
+        </div>
+        <div class="sub" style="margin-top:10px">Tómate la foto siempre en el mismo sitio, misma luz y misma pose. Así la comparación sirve de verdad.</div>
+      </div>
+      <div class="card">
+        <h3>Línea de tiempo</h3>
+        <div class="grid3" id="timeline"></div>
+      </div>
+      <input type="file" accept="image/*" id="fileIn" class="hide">
+    </section>
+
+    <section id="c-rutina" class="hide">
+      <div class="card">
+        <h3>Rutina de hoy · <span id="diaSem"></span></h3>
+        <div id="rutList"></div>
+      </div>
+      <div class="card">
+        <h3>Semana</h3>
+        <div id="semana"></div>
+      </div>
+    </section>
+
+  </div>
+  <nav><div class="nv">
+    <button class="on" onclick="navC('inicio',this)"><i>🏠</i>Inicio</button>
+    <button onclick="navC('medidas',this)"><i>⚖️</i>Medidas</button>
+    <button onclick="navC('fotos',this)"><i>📸</i>Fotos</button>
+    <button onclick="navC('rutina',this)"><i>💪</i>Rutina</button>
+  </div></nav>
+</div>
+
+<!-- ============ VISTA ENTRENADOR ============ -->
+<div id="appE" class="hide">
+  <div class="wrap">
+
+    <section id="e-clientes">
+      <div class="card hero">
+        <div class="sub">Panel de Mauricio G.</div>
+        <div class="big"><span id="eUso">2</span>/<span id="eCupo">2</span></div>
+        <div class="sub">clientes de su cupo</div>
+        <div class="bar"><i id="eBar"></i></div>
+        <div id="eAviso"></div>
+      </div>
+      <div class="card">
+        <h3>Sus clientes</h3>
+        <div id="cliList"></div>
+      </div>
+    </section>
+
+    <section id="e-retos" class="hide">
+      <div class="card">
+        <h3>Sus plantillas de reto</h3>
+        <div id="plantillas"></div>
+      </div>
+      <div class="card">
+        <h3>Crear plantilla nueva</h3>
+        <label>Nombre del reto</label>
+        <input id="pNom" placeholder="Reto 60 días — Fuerza">
+        <div class="grid2" style="margin-top:10px">
+          <div><label>Duración (días)</label><input id="pDias" type="number" value="60"></div>
+          <div><label>Entrenos / semana</label><input id="pFrec" type="number" value="4"></div>
+        </div>
+        <button class="btn" onclick="crearPlantilla()">Crear plantilla</button>
+      </div>
+    </section>
+
+    <section id="e-asignar" class="hide">
+      <div class="card">
+        <h3>Asignar reto a un cliente</h3>
+        <label>Cliente</label>
+        <select id="aCli"></select>
+        <div style="margin-top:10px"><label>Plantilla de reto</label>
+        <select id="aPla"></select></div>
+        <div style="margin-top:10px"><label>Fecha de inicio</label>
+        <input id="aFec" type="date"></div>
+        <button class="btn" onclick="asignar()">Duplicar reto al cliente</button>
+        <div class="sub" style="margin-top:10px">Se crea una copia independiente. Lo que el cliente registre no toca la plantilla.</div>
+      </div>
+      <div class="card">
+        <h3>Agregar cliente nuevo</h3>
+        <label>Nombre</label><input id="nCli" placeholder="Nombre del cliente">
+        <button class="btn sec" onclick="addCliente()">Agregar cliente</button>
+        <div id="cupoAviso"></div>
+      </div>
+    </section>
+
+  </div>
+  <nav><div class="nv">
+    <button class="on" onclick="navE('clientes',this)"><i>👥</i>Clientes</button>
+    <button onclick="navE('retos',this)"><i>📋</i>Retos</button>
+    <button onclick="navE('asignar',this)"><i>➕</i>Asignar</button>
+  </div></nav>
+</div>
+
+<!-- ============ VISTA DUEÑO (admin) ============ -->
+<div id="appA" class="hide">
+  <div class="wrap">
+
+    <section id="a-panel">
+      <div class="card hero gold">
+        <div class="sub">Panel del dueño</div>
+        <div class="big">1</div>
+        <div class="sub">entrenador con licencia · <span id="aTotCli">2</span> clientes en total</div>
+      </div>
+
+      <div class="card">
+        <h3>Entrenadores con acceso</h3>
+        <div class="cli" style="border:0;padding-top:0">
+          <div class="av">M</div>
+          <div style="flex:1"><b>Mauricio G.</b><small id="aEstado">Licencia activa · cupo 2 clientes</small></div>
+          <span class="pill p-gold" id="aPill">activo</span>
+        </div>
+
+        <div class="sw" id="swAcc" onclick="togAcc()">
+          <div style="flex:1"><b>Acceso activo</b><small>Si lo apagas, él deja de entrar y de ver a sus clientes</small></div>
+          <div class="tog"></div>
+        </div>
+
+        <div style="margin-top:12px">
+          <label>Cupo de clientes</label>
+          <div style="display:flex;gap:8px;align-items:center">
+            <input id="aCupo" type="number" min="1" max="99" value="2" style="flex:1">
+            <button class="btn gold" style="margin:0;width:auto;padding:13px 18px" onclick="setCupo()">Guardar</button>
+          </div>
+          <div class="sub" style="margin-top:6px">Hoy en 2: tú y uno más que tú decidas. Cuando quieras que meta más gente, le subes el número.</div>
+        </div>
+
+        <div id="aBox"></div>
+      </div>
+
+      <div class="card">
+        <h3>Qué puede hacer el entrenador</h3>
+        <div class="sw on" onclick="this.classList.toggle('on')">
+          <div style="flex:1"><b>Ver mis medidas y mi peso</b><small>Historial completo y gráficas</small></div>
+          <div class="tog"></div>
+        </div>
+        <div class="sw on" onclick="this.classList.toggle('on')">
+          <div style="flex:1"><b>Ver mis fotos de progreso</b><small>Antes y después</small></div>
+          <div class="tog"></div>
+        </div>
+        <div class="sw on" onclick="this.classList.toggle('on')">
+          <div style="flex:1"><b>Cambiarme la rutina</b><small>Editar ejercicios y series</small></div>
+          <div class="tog"></div>
+        </div>
+        <div class="sw" onclick="this.classList.toggle('on')">
+          <div style="flex:1"><b>Exportar mis datos</b><small>Descargar mi historial en archivo</small></div>
+          <div class="tog"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="a-datos" class="hide">
+      <div class="card">
+        <h3>Mis datos</h3>
+        <div class="okbox">Tu historial es tuyo. Si le quitas el acceso al entrenador o él deja de pagar, él deja de verte, pero tus medidas, tus fotos y tus rutinas se quedan en tu cuenta.</div>
+        <div class="grid3" style="margin-top:12px">
+          <div class="stat"><b id="dMed">6</b><small>medidas</small></div>
+          <div class="stat"><b id="dFot">0</b><small>fotos</small></div>
+          <div class="stat"><b>32</b><small>días</small></div>
+        </div>
+        <button class="btn sec" onclick="exportar()">Descargar copia de mis datos</button>
+        <button class="btn red" onclick="reiniciar()">Borrar todo y empezar de cero</button>
+      </div>
+    </section>
+
+    <section id="a-marca" class="hide">
+      <div class="card">
+        <h3>Marca de la app</h3>
+        <label>Nombre que ven los usuarios</label>
+        <input id="bNom" value="RETOFIT">
+        <div style="margin-top:10px"><label>Color principal</label>
+        <select id="bCol" onchange="setColor()">
+          <option value="#00d68f">Verde</option>
+          <option value="#0ea5e9">Azul</option>
+          <option value="#d4af37">Dorado</option>
+          <option value="#ef4444">Rojo</option>
+        </select></div>
+        <button class="btn gold" onclick="setMarca()">Aplicar</button>
+        <div class="sub" style="margin-top:10px">Si mañana le vendes el acceso a varios entrenadores, cada uno puede llevar su propio nombre y color.</div>
+      </div>
+    </section>
+
+  </div>
+  <nav><div class="nv">
+    <button class="on" onclick="navA('panel',this)"><i>👑</i>Licencias</button>
+    <button onclick="navA('datos',this)"><i>🔒</i>Mis datos</button>
+    <button onclick="navA('marca',this)"><i>🎨</i>Marca</button>
+  </div></nav>
+</div>
+
+<div class="flash" id="flash"></div>
+
+<script>
+function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function flash(t){var f=document.getElementById('flash');f.textContent=t;f.classList.add('on');
+  setTimeout(function(){f.classList.remove('on')},2000)}
+
+/* ---------- estado ---------- */
+var LIC=load('rf_lic',{activo:true,cupo:2});
+var HAB=load('rf_hab',[
+  {id:'ent',n:'Entreno del día',d:'Pecho y tríceps · 45 min',ok:false},
+  {id:'agu',n:'3 litros de agua',d:'Meta diaria',ok:false},
+  {id:'com',n:'Comidas del plan',d:'Sin excesos de harina ni azúcar',ok:false},
+  {id:'sue',n:'7 horas de sueño',d:'Dormir antes de medianoche',ok:false},
+  {id:'pas',n:'8.000 pasos',d:'Caminata o cardio suave',ok:false}
+]);
+var MED=load('rf_med',[
+  {f:'01 Nov',p:88.0,c:97},{f:'08 Nov',p:86.9,c:96},{f:'15 Nov',p:86.1,c:95},
+  {f:'22 Nov',p:85.0,c:93.5},{f:'29 Nov',p:84.6,c:93},{f:'03 Dic',p:84.2,c:92}
+]);
+var FOT=load('rf_fot',{antes:null,hoy:null});
+var CLI=load('rf_cli',[
+  {n:'John (yo)',r:'Reto 90 días — Definición',d:32,c:87,u:'hoy',me:true},
+  {n:'Camilo R.',r:'Reto 60 días — Fuerza',d:14,c:62,u:'hace 2 días'}
+]);
+var PLA=load('rf_pla',[
+  {n:'Reto 90 días — Definición',d:90,f:5},
+  {n:'Reto 60 días — Fuerza',d:60,f:4},
+  {n:'Reto 30 días — Arranque',d:30,f:3}
+]);
+var RUT=[
+  ['Lunes','Pecho y tríceps',['Press banca 4x10','Inclinado con mancuerna 3x12','Fondos 3x12','Extensión polea 3x15']],
+  ['Martes','Espalda y bíceps',['Dominadas 4x8','Remo barra 4x10','Curl barra 3x12','Martillo 3x12']],
+  ['Miércoles','Cardio y abdomen',['Trote 25 min','Plancha 3x45s','Crunch 3x20','Elevación piernas 3x15']],
+  ['Jueves','Pierna completa',['Sentadilla 4x10','Peso muerto 4x8','Prensa 3x12','Pantorrilla 4x20']],
+  ['Viernes','Hombro y brazo',['Press militar 4x10','Laterales 3x15','Curl 21s','Patada tríceps 3x15']],
+  ['Sábado','Cardio libre',['Caminata 60 min o bici']],
+  ['Domingo','Descanso',['Estiramiento 15 min']]
+];
+var DIA_ACT=32;
+
+/* ---------- roles ---------- */
+function setRole(r){
+  document.getElementById('rC').className=r=='c'?'on':'';
+  document.getElementById('rE').className=r=='e'?'on':'';
+  document.getElementById('rA').className=r=='a'?'on adm':'';
+  document.getElementById('appC').classList.toggle('hide',r!='c');
+  document.getElementById('appE').classList.toggle('hide',r!='e');
+  document.getElementById('appA').classList.toggle('hide',r!='a');
+  if(r=='e'){
+    if(!LIC.activo)flash('El acceso del entrenador está apagado');
+    pintarEnt();
+  }
+}
+function navC(s,b){
+  ['inicio','medidas','fotos','rutina'].forEach(function(x){
+    document.getElementById('c-'+x).classList.toggle('hide',x!=s)});
+  document.querySelectorAll('#appC .nv button').forEach(function(x){x.classList.remove('on')});
+  b.classList.add('on'); if(s=='medidas')pintarChart();
+}
+function navE(s,b){
+  ['clientes','retos','asignar'].forEach(function(x){
+    document.getElementById('e-'+x).classList.toggle('hide',x!=s)});
+  document.querySelectorAll('#appE .nv button').forEach(function(x){x.classList.remove('on')});
+  b.classList.add('on');
+}
+function navA(s,b){
+  ['panel','datos','marca'].forEach(function(x){
+    document.getElementById('a-'+x).classList.toggle('hide',x!=s)});
+  document.querySelectorAll('#appA .nv button').forEach(function(x){x.classList.remove('on')});
+  b.classList.add('on'); if(s=='datos')pintarDatos();
+}
+
+/* ---------- cliente ---------- */
+function pintarHab(){
+  var h=document.getElementById('habList');h.innerHTML='';
+  HAB.forEach(function(x,i){
+    var d=document.createElement('div');
+    d.className='hab'+(x.ok?' ok':'');
+    d.innerHTML='<div class="chk">✓</div><div><b>'+x.n+'</b><small>'+x.d+'</small></div>';
+    d.onclick=function(){HAB[i].ok=!HAB[i].ok;save('rf_hab',HAB);pintarHab();calcular()};
+    h.appendChild(d);
+  });
+}
+function guardarDia(){
+  var ok=HAB.filter(function(x){return x.ok}).length;
+  flash(ok==HAB.length?'¡Día perfecto! 🔥':'Día guardado: '+ok+'/'+HAB.length);
+}
+function calcular(){
+  var ok=HAB.filter(function(x){return x.ok}).length;
+  var pct=Math.round(ok/HAB.length*100);
+  document.getElementById('sCum').textContent=pct+'%';
+  var i=CLI.findIndex(function(x){return x.me});
+  if(i>=0){CLI[i].c=pct;save('rf_cli',CLI);pintarCli()}
+}
+function guardarMedidas(){
+  var p=parseFloat(document.getElementById('mPeso').value);
+  var c=parseFloat(document.getElementById('mCint').value);
+  if(!p){flash('Escribe al menos el peso');return}
+  var f=new Date().toLocaleDateString('es-CO',{day:'2-digit',month:'short'});
+  MED.push({f:f,p:p,c:c||MED[MED.length-1].c});
+  save('rf_med',MED);pintarChart();pintarHist();actualizarStats();
+  document.getElementById('mPeso').value='';document.getElementById('mCint').value='';
+  flash('Medidas guardadas ✓');
+}
+function pintarChart(){
+  var s=document.getElementById('chart');var ps=MED.map(function(x){return x.p});
+  var mx=Math.max.apply(null,ps)+.5, mn=Math.min.apply(null,ps)-.5;
+  var W=320,H=150,pad=14;
+  var pts=MED.map(function(x,i){
+    return [pad+i*((W-pad*2)/(MED.length-1||1)), H-pad-((x.p-mn)/(mx-mn||1))*(H-pad*2)];
+  });
+  var line=pts.map(function(p,i){return (i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)}).join(' ');
+  var area=line+' L'+pts[pts.length-1][0].toFixed(1)+' '+(H-pad)+' L'+pts[0][0].toFixed(1)+' '+(H-pad)+' Z';
+  var dots=pts.map(function(p){return '<circle cx="'+p[0].toFixed(1)+'" cy="'+p[1].toFixed(1)+'" r="3" fill="#00d68f"/>'}).join('');
+  s.innerHTML='<defs><linearGradient id="g" x1="0" x2="0" y1="0" y2="1">'+
+    '<stop offset="0%" stop-color="#00d68f" stop-opacity=".35"/>'+
+    '<stop offset="100%" stop-color="#00d68f" stop-opacity="0"/></linearGradient></defs>'+
+    '<path d="'+area+'" fill="url(#g)"/>'+
+    '<path d="'+line+'" fill="none" stroke="#00d68f" stroke-width="2.5" stroke-linejoin="round"/>'+dots;
+  document.getElementById('chartLbl').textContent=MED[0].f+' → '+MED[MED.length-1].f+
+    ' · '+(MED[MED.length-1].p-MED[0].p).toFixed(1)+' kg';
+}
+function pintarHist(){
+  var b=document.getElementById('histBody');b.innerHTML='';
+  MED.slice().reverse().forEach(function(x){
+    b.innerHTML+='<tr><td>'+x.f+'</td><td>'+x.p.toFixed(1)+' kg</td><td>'+x.c+' cm</td></tr>';
+  });
+}
+function actualizarStats(){
+  var u=MED[MED.length-1],p=MED[0];
+  document.getElementById('sPeso').textContent=u.p.toFixed(1);
+  document.getElementById('sDif').textContent=(u.p-p.p).toFixed(1);
+}
+var slotFoto=null;
+function pickFoto(s){slotFoto=s;document.getElementById('fileIn').click()}
+document.getElementById('fileIn').addEventListener('change',function(e){
+  var f=e.target.files[0];if(!f)return;
+  var r=new FileReader();
+  r.onload=function(){FOT[slotFoto]=r.result;save('rf_fot',FOT);pintarFotos();flash('Foto guardada ✓')};
+  r.readAsDataURL(f);e.target.value='';
+});
+function pintarFotos(){
+  [['antes','fAntes','DÍA 1'],['hoy','fHoy','DÍA '+DIA_ACT]].forEach(function(x){
+    var el=document.getElementById(x[1]);
+    el.innerHTML=FOT[x[0]]?'<b>'+x[2]+'</b><img src="'+FOT[x[0]]+'">':'<b>'+x[2]+'</b><span>Toca para subir</span>';
+  });
+  var t=document.getElementById('timeline');t.innerHTML='';
+  ['Día 1','Día 15','Día 32'].forEach(function(d){
+    t.innerHTML+='<div class="photo" style="aspect-ratio:1/1"><span>'+d+'</span></div>';
+  });
+}
+function pintarRutina(){
+  var hoy=(new Date().getDay()+6)%7, r=RUT[hoy];
+  document.getElementById('diaSem').textContent=r[0];
+  var l=document.getElementById('rutList');
+  l.innerHTML='<div style="font-weight:700;margin-bottom:10px;font-size:16px">'+r[1]+'</div>';
+  r[2].forEach(function(e){
+    l.innerHTML+='<div class="hab" onclick="this.classList.toggle(\'ok\')">'+
+      '<div class="chk">✓</div><div><b>'+e+'</b></div></div>';
+  });
+  var s=document.getElementById('semana');s.innerHTML='';
+  RUT.forEach(function(x,i){
+    s.innerHTML+='<div class="hab flat'+(i==hoy?' ok':'')+'"><div class="chk">'+(i<hoy?'✓':'')+'</div>'+
+      '<div><b>'+x[0]+'</b><small>'+x[1]+'</small></div></div>';
+  });
+}
+
+/* ---------- entrenador ---------- */
+function pintarCli(){
+  var l=document.getElementById('cliList');if(!l)return;l.innerHTML='';
+  if(!LIC.activo){
+    l.innerHTML='<div class="warnbox">El dueño apagó tu acceso. No puedes ver a tus clientes hasta que lo vuelva a activar.</div>';
+    return;
+  }
+  CLI.forEach(function(c){
+    var cls=c.c>=80?'p-ok':c.c>=60?'p-mid':'p-bad';
+    l.innerHTML+='<div class="cli"><div class="av'+(c.me?' me':'')+'">'+c.n[0]+'</div>'+
+      '<div style="flex:1"><b>'+c.n+'</b><small>'+c.r+' · día '+c.d+' · '+c.u+'</small></div>'+
+      '<span class="pill '+cls+'">'+c.c+'%</span></div>';
+  });
+}
+function pintarEnt(){
+  document.getElementById('eUso').textContent=CLI.length;
+  document.getElementById('eCupo').textContent=LIC.cupo;
+  document.getElementById('eBar').style.width=Math.min(100,CLI.length/LIC.cupo*100)+'%';
+  var a=document.getElementById('eAviso');
+  if(!LIC.activo) a.innerHTML='<div class="warnbox">Acceso apagado por el dueño.</div>';
+  else if(CLI.length>=LIC.cupo) a.innerHTML='<div class="warnbox">Cupo lleno. Para meter más clientes habla con el dueño de la app.</div>';
+  else a.innerHTML='';
+  pintarCli();
+}
+function pintarPla(){
+  var l=document.getElementById('plantillas');l.innerHTML='';
+  PLA.forEach(function(p){
+    l.innerHTML+='<div class="hab flat"><div style="flex:1"><b>'+p.n+'</b>'+
+      '<small>'+p.d+' días · '+p.f+' entrenos por semana</small></div></div>';
+  });
+  var a=document.getElementById('aPla');a.innerHTML='';
+  PLA.forEach(function(p){a.innerHTML+='<option>'+p.n+'</option>'});
+  var c=document.getElementById('aCli');c.innerHTML='';
+  CLI.forEach(function(x){c.innerHTML+='<option>'+x.n+'</option>'});
+}
+function crearPlantilla(){
+  var n=document.getElementById('pNom').value.trim();
+  if(!n){flash('Ponle nombre al reto');return}
+  PLA.push({n:n,d:+document.getElementById('pDias').value||30,
+            f:+document.getElementById('pFrec').value||3});
+  save('rf_pla',PLA);pintarPla();document.getElementById('pNom').value='';
+  flash('Plantilla creada ✓');
+}
+function asignar(){
+  if(!LIC.activo){flash('Acceso apagado');return}
+  var c=document.getElementById('aCli').value,p=document.getElementById('aPla').value;
+  var i=CLI.findIndex(function(x){return x.n==c});
+  if(i>=0){CLI[i].r=p;CLI[i].d=1;CLI[i].u='hoy';save('rf_cli',CLI);pintarEnt()}
+  flash('Reto duplicado a '+c+' ✓');
+}
+function addCliente(){
+  var box=document.getElementById('cupoAviso');
+  if(CLI.length>=LIC.cupo){
+    box.innerHTML='<div class="warnbox">Cupo lleno ('+LIC.cupo+' de '+LIC.cupo+'). El dueño de la app tiene que ampliarte el cupo.</div>';
+    return;
+  }
+  var n=document.getElementById('nCli').value.trim();
+  if(!n){flash('Escribe el nombre');return}
+  CLI.push({n:n,r:'Sin reto asignado',d:0,c:0,u:'nunca'});
+  save('rf_cli',CLI);pintarEnt();pintarPla();box.innerHTML='';
+  document.getElementById('nCli').value='';flash('Cliente agregado ✓');
+}
+
+/* ---------- dueño ---------- */
+function pintarAdm(){
+  var sw=document.getElementById('swAcc');
+  sw.classList.toggle('on',LIC.activo);
+  document.getElementById('aCupo').value=LIC.cupo;
+  document.getElementById('aPill').textContent=LIC.activo?'activo':'bloqueado';
+  document.getElementById('aPill').className='pill '+(LIC.activo?'p-gold':'p-bad');
+  document.getElementById('aEstado').textContent=LIC.activo
+    ? 'Licencia activa · cupo '+LIC.cupo+' clientes'
+    : 'Acceso bloqueado por ti';
+  document.getElementById('aTotCli').textContent=CLI.length;
+  document.getElementById('aBox').innerHTML=LIC.activo
+    ? '<div class="okbox">Él entra normal y maneja a sus '+CLI.length+' clientes, tú incluido.</div>'
+    : '<div class="warnbox">Él no puede entrar. Tus datos siguen intactos en tu cuenta.</div>';
+}
+function togAcc(){LIC.activo=!LIC.activo;save('rf_lic',LIC);pintarAdm();
+  flash(LIC.activo?'Acceso activado ✓':'Acceso bloqueado')}
+function setCupo(){
+  var v=parseInt(document.getElementById('aCupo').value)||1;
+  LIC.cupo=Math.max(1,Math.min(99,v));save('rf_lic',LIC);pintarAdm();
+  flash('Cupo actualizado a '+LIC.cupo+' clientes ✓');
+}
+function pintarDatos(){
+  document.getElementById('dMed').textContent=MED.length;
+  document.getElementById('dFot').textContent=(FOT.antes?1:0)+(FOT.hoy?1:0);
+}
+function exportar(){
+  try{
+    var d={medidas:MED,habitos:HAB,clientes:CLI,licencia:LIC};
+    var a=document.createElement('a');
+    a.href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(d,null,2));
+    a.download='retofit-mis-datos.json';a.click();flash('Copia descargada ✓');
+  }catch(e){flash('No se pudo descargar aquí')}
+}
+function reiniciar(){
+  try{['rf_lic','rf_hab','rf_med','rf_fot','rf_cli','rf_pla'].forEach(function(k){localStorage.removeItem(k)})}catch(e){}
+  flash('Listo, recarga la página');
+}
+function setColor(){
+  document.documentElement.style.setProperty('--acc',document.getElementById('bCol').value);
+}
+function setMarca(){
+  var n=document.getElementById('bNom').value.trim()||'RETOFIT';
+  document.querySelector('.logo').innerHTML=n.length>4
+    ? n.slice(0,4)+'<span>'+n.slice(4)+'</span>' : '<span>'+n+'</span>';
+  flash('Marca aplicada ✓');
+}
+
+/* ---------- init ---------- */
+document.getElementById('fechaHoy').textContent=
+  new Date().toLocaleDateString('es-CO',{weekday:'long',day:'numeric',month:'long'});
+document.getElementById('diaN').textContent=DIA_ACT;
+document.getElementById('faltan').textContent=90-DIA_ACT;
+document.getElementById('barP').style.width=(DIA_ACT/90*100)+'%';
+document.getElementById('aFec').value=new Date().toISOString().slice(0,10);
+pintarHab();calcular();actualizarStats();pintarChart();pintarHist();
+pintarFotos();pintarRutina();pintarEnt();pintarPla();pintarAdm();
+</script>
+</body>
+</html>
