@@ -184,6 +184,21 @@
           border:1px solid var(--line);margin-bottom:2px}
   .barHab>i{display:block;height:100%;width:0;background:var(--acc);transition:width .25s}
   .hab b{font-size:14.5px}
+  .fInicio{display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.25);
+           border:1px solid var(--line);border-radius:11px;padding:9px 12px;position:relative}
+  .fInicio small{display:block;font-size:10.5px;color:var(--mut);text-transform:uppercase;
+                 letter-spacing:.5px}
+  .fInicio b{font-size:14.5px}
+  .btnFecha{margin-left:auto;border:1px solid var(--line);background:var(--panel2);
+            color:var(--acc);border-radius:8px;padding:7px 12px;font-size:12px;
+            font-weight:700;cursor:pointer}
+  .scrollX{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .scrollX table{min-width:540px}
+  .scrollX th,.scrollX td{white-space:nowrap;padding-right:10px}
+  .medCel{background:var(--panel2);border:1px solid var(--line);border-radius:11px;padding:10px 11px}
+  .medCel small{display:block;font-size:10.5px;color:var(--mut);margin-bottom:3px}
+  .medCel b{font-size:17px}
+  .medCel i{font-size:11px;font-weight:700;margin-left:5px;font-style:normal}
   .ejItem{display:flex;align-items:center;gap:10px;padding:10px 11px;border:1px solid var(--line);
           border-radius:11px;margin-bottom:7px;background:var(--panel2)}
   .ejItem .n{width:22px;height:22px;border-radius:6px;background:#0a0f16;color:var(--mut);
@@ -283,6 +298,7 @@
       <div class="sub" id="retoSub"></div>
       <div class="bar"><i id="barP"></i></div>
       <div style="margin-top:10px" class="streak" id="racha"></div>
+      <div id="zonaInicio" style="margin-top:12px"></div>
     </div>
     <div class="grid3">
       <div class="stat"><b id="sPeso">—</b><small>kg hoy</small></div>
@@ -367,9 +383,22 @@
       <button class="btn" id="bMed" onclick="guardarMedidas()">Guardar medidas</button>
     </div>
     <div class="card">
-      <h3>Historial</h3>
-      <table><thead><tr><th>Fecha</th><th>Peso</th><th>Abd. alto</th><th>Abd. bajo</th></tr></thead>
-      <tbody id="histBody"></tbody></table>
+      <h3>&Uacute;ltima toma</h3>
+      <div class="sub" id="ultFecha" style="margin-bottom:10px"></div>
+      <div class="grid2" id="ultTabla"></div>
+    </div>
+
+    <div class="card">
+      <h3>Cambio desde el inicio</h3>
+      <table id="tablaCambio"></table>
+    </div>
+
+    <div class="card">
+      <h3>Historial completo</h3>
+      <div class="scrollX">
+      <table><thead><tr><th>Fecha</th><th>Peso</th><th>Abd.alto</th><th>Abd.bajo</th>
+        <th>Brazo</th><th>Gl&uacute;teos</th><th>Pierna</th><th>Pantor.</th></tr></thead>
+      <tbody id="histBody"></tbody></table></div>
     </div>
   </section>
 
@@ -760,7 +789,7 @@ async function pintarInicio(){
   await cargarCliente(viewId);
   if(RETO){
     const ini=new Date(RETO.inicio+'T00:00:00');
-    const dia=Math.min(RETO.dias, Math.floor((Date.now()-ini)/86400000)+1);
+    const dia=Math.max(0, Math.min(RETO.dias, Math.floor((Date.now()-ini)/86400000)+1));
     $('retoNom').textContent=RETO.nombre;
     $('diaN').textContent=dia;
     $('retoSub').innerHTML='de '+RETO.dias+' días · faltan <b>'+Math.max(0,RETO.dias-dia)+'</b>';
@@ -771,6 +800,7 @@ async function pintarInicio(){
     $('barP').style.width='0';
   }
   $('racha').textContent = '🔥 Racha: '+calcRacha()+' días seguidos';
+  pintarInicioReto();
   if(MED.length){
     $('sPeso').textContent=(+MED[MED.length-1].peso).toFixed(1);
     $('sDif').textContent=(MED[MED.length-1].peso-MED[0].peso).toFixed(1);
@@ -787,6 +817,34 @@ async function pintarInicio(){
   pintarHab();
   pintarBitacora();
 }
+function pintarInicioReto(){
+  const z=$('zonaInicio');
+  if(!RETO){ z.innerHTML=''; return; }
+  const f=new Date(RETO.inicio+'T00:00:00')
+    .toLocaleDateString('es-CO',{day:'numeric',month:'long',year:'numeric'});
+  const empezo = RETO.inicio <= hoyISO();
+  z.innerHTML='<div class="fInicio"><div><small>'+(empezo?'Arrancaste el':'Arrancas el')+
+    '</small><b>'+f+'</b></div></div>';
+  if(!esMio) return;
+  const cont=z.querySelector('.fInicio');
+  const inp=document.createElement('input');
+  inp.type='date'; inp.value=RETO.inicio;
+  inp.style.cssText='position:absolute;opacity:0;width:0;height:0;pointer-events:none';
+  inp.onchange=()=>cambiarInicio(inp.value);
+  const b=document.createElement('button');
+  b.className='btnFecha'; b.textContent='Cambiar';
+  b.onclick=()=>{ inp.showPicker ? inp.showPicker() : inp.click(); };
+  cont.appendChild(b); cont.appendChild(inp);
+}
+async function cambiarInicio(f){
+  if(!f) return;
+  const {error}=await sb.from('retos').update({inicio:f}).eq('id',RETO.id);
+  if(error){ flash('No se pudo cambiar: '+error.message, true); return; }
+  await pintarInicio();
+  flash('Tu reto arranca el '+new Date(f+'T00:00:00')
+    .toLocaleDateString('es-CO',{day:'numeric',month:'long'})+' \u2713');
+}
+
 function calcRacha(){
   let n=0, d=new Date();
   for(;;){
@@ -1031,14 +1089,53 @@ function chart(){
     ' · '+(MED.at(-1).peso-MED[0].peso).toFixed(1)+' kg';
 }
 const fmt = f => new Date(f+'T00:00:00').toLocaleDateString('es-CO',{day:'2-digit',month:'short'});
+const CAMPOS = [
+  ['peso','Peso','kg','baja'],
+  ['abdomen_alto','Abdomen alto','cm','baja'],
+  ['abdomen_bajo','Abdomen bajo','cm','baja'],
+  ['brazo','Brazo','cm','sube'],
+  ['gluteos','Gl\u00fateos','cm','neutro'],
+  ['pierna','Pierna','cm','sube'],
+  ['pantorrilla','Pantorrilla','cm','sube']
+];
+const vv = n => (n===null||n===undefined||n==='') ? '\u2014' : n;
+
 function hist(){
   const b=$('histBody'); b.innerHTML='';
-  if(!MED.length){ b.innerHTML='<tr><td colspan="4" style="color:#8b98a8">Sin registros</td></tr>'; return; }
-  const v=n=>(n===null||n===undefined)?'\u2014':n;
+  if(!MED.length){
+    b.innerHTML='<tr><td colspan="8" style="color:#8b98a8">Sin registros</td></tr>';
+    $('ultFecha').textContent='Todav\u00eda no hay medidas registradas.';
+    $('ultTabla').innerHTML=''; $('tablaCambio').innerHTML='';
+    return;
+  }
   [...MED].reverse().forEach(x=>{
-    b.innerHTML+='<tr><td>'+fmt(x.fecha)+'</td><td>'+v(x.peso)+'</td><td>'+
-      v(x.abdomen_alto)+'</td><td>'+v(x.abdomen_bajo)+'</td></tr>';
+    b.innerHTML+='<tr><td>'+fmt(x.fecha)+'</td>'+
+      CAMPOS.map(([k])=>'<td>'+vv(x[k])+'</td>').join('')+'</tr>';
   });
+
+  const u=MED.at(-1), p=MED[0];
+  $('ultFecha').textContent='Tomada el '+new Date(u.fecha+'T00:00:00')
+    .toLocaleDateString('es-CO',{day:'numeric',month:'long',year:'numeric'});
+  $('ultTabla').innerHTML=CAMPOS.map(([k,lb,un])=>
+    '<div class="medCel"><small>'+lb+'</small><b>'+vv(u[k])+'</b>'+
+    (u[k]===null||u[k]===undefined?'':'<i style="color:#8b98a8">'+un+'</i>')+'</div>').join('');
+
+  if(MED.length<2){
+    $('tablaCambio').innerHTML='<tr><td style="color:#8b98a8;border:0">'+
+      'Cuando registres una segunda toma, aqu\u00ed ves cu\u00e1nto cambi\u00f3 cada medida.</td></tr>';
+    return;
+  }
+  $('tablaCambio').innerHTML=
+    '<thead><tr><th>Medida</th><th>Inicio</th><th>Hoy</th><th>Cambio</th></tr></thead><tbody>'+
+    CAMPOS.map(([k,lb,un,dir])=>{
+      if(p[k]==null || u[k]==null)
+        return '<tr><td>'+lb+'</td><td>'+vv(p[k])+'</td><td>'+vv(u[k])+'</td><td>\u2014</td></tr>';
+      const d=+(u[k]-p[k]).toFixed(1);
+      let col='#8b98a8';
+      if(d!==0 && dir!=='neutro') col = ((dir==='baja' && d<0)||(dir==='sube' && d>0)) ? '#00d68f' : '#f59e0b';
+      return '<tr><td>'+lb+'</td><td>'+p[k]+'</td><td>'+u[k]+'</td>'+
+        '<td style="color:'+col+';font-weight:700">'+(d>0?'+':'')+d+' '+un+'</td></tr>';
+    }).join('')+'</tbody>';
 }
 window.guardarMedidas = async function(){
   const g=id=>{const v=parseFloat($(id).value); return isNaN(v)?null:v;};
