@@ -542,7 +542,20 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const SUPABASE_URL = 'https://lhlqfxtnohmeqhzyysgd.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_RzyGhuYO0c2j-9Ir4utUTg_OjF3Qpr5';
-const sb = createClient(SUPABASE_URL, SUPABASE_KEY);
+const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
+  auth: {
+    persistSession: true,        // guarda la sesión en el dispositivo
+    autoRefreshToken: true,      // la renueva sola antes de vencerse
+    detectSessionInUrl: false,
+    storageKey: 'retofit-sesion',
+    storage: (() => {
+      try {
+        const k='__t'; localStorage.setItem(k,'1'); localStorage.removeItem(k);
+        return localStorage;
+      } catch(e) { return undefined; }
+    })()
+  }
+});
 
 const TABS_CLI = [['inicio','\ud83c\udfe0','Inicio'],['medidas','\u2696\ufe0f','Medidas'],
   ['rutina','\ud83d\udcaa','Rutina'],['comida','\ud83c\udf7d\ufe0f','Comida'],['fotos','\ud83d\udcf8','Fotos']];
@@ -613,6 +626,8 @@ function flash(t, err){
 }
 
 /* ================= LOGIN ================= */
+try{ const m=localStorage.getItem('retofit-correo'); if(m) $('lMail').value=m; }catch(e){}
+
 window.entrar = async function(){
   const mail=$('lMail').value.trim(), pass=$('lPass').value;
   if(!mail||!pass){ $('lMsg').textContent='Escribe correo y contraseña'; return; }
@@ -621,6 +636,7 @@ window.entrar = async function(){
   $('lBtn').disabled=false;
   if(error){ $('lMsg').textContent='Correo o contraseña incorrectos'; return; }
   $('lMsg').textContent='';
+  try{ localStorage.setItem('retofit-correo', mail); }catch(e){}
   arrancar();
 };
 $('lPass').addEventListener('keydown', e=>{ if(e.key==='Enter') window.entrar(); });
@@ -629,7 +645,8 @@ window.salir = async function(){ await sb.auth.signOut(); location.reload(); };
 
 /* ================= ARRANQUE ================= */
 async function arrancar(){
-  const {data:{user}} = await sb.auth.getUser();
+  const {data:{session}} = await sb.auth.getSession();
+  const user = session && session.user;
   if(!user){ $('login').classList.remove('hide'); $('app').classList.add('hide'); return; }
 
   const {data:p, error} = await sb.from('perfiles').select('*').eq('id',user.id).single();
@@ -1528,6 +1545,10 @@ async function cargarDueno(){
     '<div class="cli"><div class="av">'+(x.nombre[0]||'?')+'</div>'+
     '<div style="flex:1"><b>'+x.nombre+'</b><small>'+x.rol+'</small></div></div>').join('');
 }
+
+sb.auth.onAuthStateChange((evento)=>{
+  if(evento==='SIGNED_OUT'){ location.reload(); }
+});
 
 /* ================= INICIO ================= */
 arrancar();
