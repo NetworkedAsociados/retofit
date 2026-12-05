@@ -184,6 +184,20 @@
           border:1px solid var(--line);margin-bottom:2px}
   .barHab>i{display:block;height:100%;width:0;background:var(--acc);transition:width .25s}
   .hab b{font-size:14.5px}
+  .trio{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+  .trio .celda{aspect-ratio:3/4;border-radius:10px;overflow:hidden;position:relative;
+               background:var(--panel2);border:1px solid var(--line);display:grid;
+               place-items:center;color:var(--mut);font-size:10px;text-align:center;padding:4px}
+  .trio .celda img{width:100%;height:100%;object-fit:cover;cursor:zoom-in}
+  .trio .celda em{position:absolute;top:4px;left:4px;background:rgba(0,0,0,.65);
+                  padding:2px 6px;border-radius:5px;font-size:9px;font-style:normal;color:#fff}
+  .filaLbl{font-size:10.5px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;
+           color:var(--mut);margin:0 0 6px}
+  .lupa{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:200;display:none;
+        place-items:center;padding:16px}
+  .lupa.on{display:grid}
+  .lupa img{max-width:100%;max-height:88vh;border-radius:12px}
+  .lupa b{position:absolute;top:18px;left:0;right:0;text-align:center;font-size:13px;color:#fff}
   .fInicio{display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.25);
            border:1px solid var(--line);border-radius:11px;padding:9px 12px;position:relative}
   .fInicio small{display:block;font-size:10.5px;color:var(--mut);text-transform:uppercase;
@@ -408,8 +422,9 @@
       <button id="agFrente" class="on" onclick="setAngulo('frente')">Frente</button>
       <button id="agEspalda" onclick="setAngulo('espalda')">Espalda</button>
       <button id="agPerfil" onclick="setAngulo('perfil')">Perfil</button>
+      <button id="agTodos" onclick="setAngulo('todos')">Las 3</button>
     </div>
-    <div data-de="cliente" class="card" data-tuyo="● Sube tus fotos de los tres ángulos y compáralas" data-ajeno="○ Fotos de progreso que sube tu cliente">
+    <div id="cardComparar" data-de="cliente" class="card" data-tuyo="● Sube tus fotos de los tres ángulos y compáralas" data-ajeno="○ Fotos de progreso que sube tu cliente">
       <div class="aviso">&#9888;&#65039; Fotos de cuerpo completo, <b>en ayunas y sin haber entrenado</b>.</div>
       <div class="grid2" style="margin-top:12px">
         <div class="photo" id="fAntes" onclick="subirAntes()"></div>
@@ -419,11 +434,19 @@
       <div class="sub" id="ayudaFotos" style="margin-top:8px"></div>
       <button class="btn" id="bSubir">Subir la foto de hoy</button>
     </div>
-    <div class="card">
+    <div class="card" id="cardLinea">
       <h3>Todas las fotos de este &aacute;ngulo</h3>
       <div class="sub" id="lineaVacia">A&uacute;n no hay fotos de progreso aqu&iacute;.</div>
       <div class="grid3" id="linea"></div>
     </div>
+    <div class="card hide" id="cardTodos">
+      <h3>Antes y ahora, los tres &aacute;ngulos</h3>
+      <div class="sub" id="todosLbl" style="margin-bottom:12px"></div>
+      <div class="trio" id="trioAntes"></div>
+      <div class="trio" id="trioHoy" style="margin-top:10px"></div>
+      <div class="sub" style="margin-top:12px">Toca cualquier foto para verla grande.</div>
+    </div>
+
     <input type="file" accept="image/*" id="fileIn" class="hide">
   </section>
 
@@ -564,6 +587,7 @@
 <nav><div class="nv" id="nav"></div></nav>
 </div>
 
+<div class="lupa" id="lupa" onclick="this.classList.remove('on')"><b id="lupaTxt"></b><img id="lupaImg"></div>
 <div class="flash" id="flash"></div>
 
 <script type="module">
@@ -1171,7 +1195,9 @@ $('fileIn').addEventListener('change', async e=>{
        {cliente_id:viewId, slot:'progreso', angulo:ANG, datos:b64, fecha:hoyISO()}));
   }
   if(error){ flash('No se pudo subir: '+error.message, true); return; }
-  await cargarCliente(viewId); pintarFotosUI(); flash('Foto guardada \u2713');
+  await cargarCliente(viewId);
+  if(ANG==='todos') pintarTrio(); else pintarFotosUI();
+  flash('Foto guardada \u2713');
 });
 
 function reducir(file){
@@ -1192,7 +1218,10 @@ function reducir(file){
   });
 }
 
-async function pintarFotos(){ await cargarCliente(viewId); pintarFotosUI(); }
+async function pintarFotos(){
+  await cargarCliente(viewId);
+  if(ANG==='todos') pintarTrio(); else pintarFotosUI();
+}
 
 function pintarFotosUI(){
   // --- antes ---
@@ -1269,10 +1298,52 @@ function filtrarAngulo(){
 }
 window.setAngulo = function(a){
   ANG=a;
-  ['frente','espalda','perfil'].forEach(x=>
+  ['frente','espalda','perfil','todos'].forEach(x=>
     $('ag'+x[0].toUpperCase()+x.slice(1)).className = x===a?'on':'');
+  const trio = a==='todos';
+  $('cardComparar').classList.toggle('hide', trio);
+  $('cardLinea').classList.toggle('hide', trio);
+  $('cardTodos').classList.toggle('hide', !trio);
+  if(trio){ pintarTrio(); return; }
   filtrarAngulo(); pintarFotosUI();
 };
+
+const ANGULOS = [['frente','Frente'],['espalda','Espalda'],['perfil','Perfil']];
+
+function pintarTrio(){
+  const antes={}, ultima={};
+  ANGULOS.forEach(([k])=>{
+    antes[k] = FOTOS.find(x=>x.slot==='antes' && (x.angulo||'frente')===k) || null;
+    const pr = FOTOS.filter(x=>x.slot==='progreso' && (x.angulo||'frente')===k)
+                    .sort((a,b)=>a.fecha<b.fecha?-1:1);
+    ultima[k] = pr.length ? pr.at(-1) : null;
+  });
+
+  const celda = (f, lb) => f
+    ? '<div class="celda"><em>'+lb+'</em><img src="'+f.datos+'" alt="'+lb+'"></div>'
+    : '<div class="celda"><em>'+lb+'</em><span>Sin foto</span></div>';
+
+  $('trioAntes').innerHTML='<div class="filaLbl" style="grid-column:1/-1">Antes</div>'+
+    ANGULOS.map(([k,n])=>celda(antes[k], n)).join('');
+  $('trioHoy').innerHTML='<div class="filaLbl" style="grid-column:1/-1">Ahora</div>'+
+    ANGULOS.map(([k,n])=>celda(ultima[k], n)).join('');
+
+  const fa = ANGULOS.map(([k])=>antes[k]).find(Boolean);
+  const fu = ANGULOS.map(([k])=>ultima[k]).find(Boolean);
+  $('todosLbl').textContent = (fa && fu)
+    ? fmt(fa.fecha)+' \u2192 '+fmt(fu.fecha)+' \u00b7 '+dias(fa.fecha, fu.fecha)+' d\u00edas'
+    : 'Sube tus fotos en cada \u00e1ngulo para ver la comparaci\u00f3n completa.';
+
+  [['trioAntes','Antes'],['trioHoy','Ahora']].forEach(([id,fila])=>{
+    $(id).querySelectorAll('img').forEach(img=>{
+      img.onclick=()=>{
+        $('lupaImg').src=img.src;
+        $('lupaTxt').textContent=fila+' \u00b7 '+img.alt;
+        $('lupa').classList.add('on');
+      };
+    });
+  });
+}
 const NOM_ANG = {frente:'de frente', espalda:'de espaldas', perfil:'de perfil'};
 
 /* ================= PLAN (rutina + comida) ================= */
