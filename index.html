@@ -2,6 +2,16 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<script>
+/* Al abrir Reto Fit se muestra primero la pantalla común para elegir herramienta (Cénit o Reto Fit), que vive en
+   cenit.networkedasociados.com. Esa pantalla vuelve aquí con ?entrar=1. No se pregunta de nuevo al recargar. */
+(function(){try{
+  var p=new URLSearchParams(location.search);
+  if(p.has('entrar')){sessionStorage.setItem('reto.app','1');history.replaceState(null,'',location.pathname+location.hash);return}
+  if(location.hostname!=='reto.networkedasociados.com'||sessionStorage.getItem('reto.app')||location.hash||location.search)return;
+  location.replace('https://cenit.networkedasociados.com/?elegir=1');
+}catch(e){}})();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RETOFIT</title>
 <link rel="icon" href="data:,">
@@ -109,6 +119,8 @@
   #login .mark{text-align:center;font-size:30px;font-weight:800;letter-spacing:1px;margin-bottom:6px}
   #login .mark span{color:var(--acc)}
   #login .lema{text-align:center;color:var(--mut);font-size:13px;margin-bottom:24px}
+  #login .otras{display:block;text-align:center;color:var(--mut);font-size:12px;text-decoration:none;padding:6px}
+  a.out{text-decoration:none;display:inline-flex;align-items:center}
   .back{background:none;border:0;color:var(--acc);font-size:13px;cursor:pointer;padding:0;margin-bottom:10px}
   .tabs{display:flex;gap:6px;background:var(--panel2);border:1px solid var(--line);
         border-radius:12px;padding:4px;margin-bottom:12px}
@@ -285,6 +297,7 @@
       <button class="btn" id="lBtn" onclick="entrar()">Entrar</button>
       <div id="lMsg" class="sub" style="text-align:center"></div>
     </div>
+    <a class="otras" href="https://cenit.networkedasociados.com/?elegir=1">&lsaquo; Elegir otra herramienta</a>
   </div>
 </div>
 
@@ -294,6 +307,7 @@
   <div class="logo">RETO<span>FIT</span></div>
   <div class="who"><b id="hNom"></b><span id="hRol"></span>
     <button class="out hide" id="bCorona" onclick="irDueno()">ὅ1 Dueño</button>
+    <a class="out" href="https://cenit.networkedasociados.com/?elegir=1" title="Cambiar de herramienta" aria-label="Cambiar de herramienta"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg></a>
     <button class="out" onclick="salir()">Salir</button></div>
 </div></header>
 
