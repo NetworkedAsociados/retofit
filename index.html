@@ -684,7 +684,10 @@ async function marcarEjercicio(e, el){
   await cargarCliente(viewId);
 }
 
-const esc = t => String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const esc = t => String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+  .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+// Solo acepta fotos guardadas por la app (imagen en base64); cualquier otro texto se descarta.
+const foto = d => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(d||'') ? d : '';
 const hoyISO = () => new Date().toLocaleDateString('sv-SE');
 
 function flash(t, err){
@@ -903,7 +906,7 @@ function pintarHab(){
   HOY.forEach((x,i)=>{
     const d=document.createElement('div');
     d.className='hab'+(x.ok?' ok':'')+(esMio?'':' flat');
-    d.innerHTML='<div class="chk">✓</div><div><b>'+x.n+'</b><small>'+(x.d||'')+'</small></div>';
+    d.innerHTML='<div class="chk">✓</div><div><b>'+esc(x.n)+'</b><small>'+esc(x.d)+'</small></div>';
     if(esMio) d.onclick=()=>{ HOY[i].ok=!HOY[i].ok; pintarHab(); cum(); };
     h.appendChild(d);
   });
@@ -1027,7 +1030,7 @@ function pintarDetalle(){
   const ch=r.comida_hecha||[];
   if(ch.length) h+='<div class="coach" style="background:#111a24;border-color:#263040">'+
     '<b style="color:#8b98a8">Comidas que cumpli\u00f3</b>'+
-    ch.map(k=>NC[k]||k).join(' \u00b7 ')+'</div>';
+    ch.map(k=>esc(NC[k]||k)).join(' \u00b7 ')+'</div>';
   h+= r.resumen ? '<p style="margin:10px 0 0;white-space:pre-wrap;line-height:1.5">'+esc(r.resumen)+'</p>'
                 : '<p style="margin:10px 0 0;color:#8b98a8">Sin resumen escrito.</p>';
   if(r.comentario) h+='<div class="coach"><b>Entrenador</b>'+esc(r.comentario)+'</div>';
@@ -1241,7 +1244,7 @@ function pintarFotosUI(){
   // --- antes ---
   const a=$('fAntes');
   a.innerHTML = ANTES
-    ? '<b>ANTES \u00b7 '+fmt(ANTES.fecha)+'</b><img src="'+ANTES.datos+'">'
+    ? '<b>ANTES \u00b7 '+fmt(ANTES.fecha)+'</b><img src="'+foto(ANTES.datos)+'">'
     : '<b>ANTES</b><span>'+(esMio?'Toca para subir tu foto '+NOM_ANG[ANG]+' del d\u00eda 1':'Sin foto')+'</span>';
   if(ANTES && esMio) a.appendChild(botonQuitar(ANTES.id,'la foto de Antes'));
 
@@ -1253,7 +1256,7 @@ function pintarFotosUI(){
     $('compLbl').textContent='';
   } else {
     const ph=PROG[SEL];
-    c.innerHTML='<b>'+fmt(ph.fecha)+'</b><img src="'+ph.datos+'">';
+    c.innerHTML='<b>'+fmt(ph.fecha)+'</b><img src="'+foto(ph.datos)+'">';
     c.onclick=null;
     if(esMio) c.appendChild(botonQuitar(ph.id,'la foto del '+fmt(ph.fecha)));
     $('compLbl').textContent = ANTES
@@ -1268,7 +1271,7 @@ function pintarFotosUI(){
   PROG.forEach((ph,i)=>{
     const d=document.createElement('div');
     d.className='mini'+(i===SEL?' on':'');
-    d.innerHTML='<img src="'+ph.datos+'"><span>'+fmt(ph.fecha)+'</span>';
+    d.innerHTML='<img src="'+foto(ph.datos)+'"><span>'+fmt(ph.fecha)+'</span>';
     d.onclick=()=>{ SEL=i; pintarFotosUI(); };
     l.appendChild(d);
   });
@@ -1334,7 +1337,7 @@ function pintarTrio(){
   });
 
   const celda = (f, lb) => f
-    ? '<div class="celda"><em>'+lb+'</em><img src="'+f.datos+'" alt="'+lb+'"></div>'
+    ? '<div class="celda"><em>'+lb+'</em><img src="'+foto(f.datos)+'" alt="'+lb+'"></div>'
     : '<div class="celda"><em>'+lb+'</em><span>Sin foto</span></div>';
 
   $('trioAntes').innerHTML='<div class="filaLbl" style="grid-column:1/-1">Antes</div>'+
@@ -1587,8 +1590,8 @@ async function cargarClientes(){
     const cls=pct>=80?'p-ok':pct>=50?'p-mid':'p-bad';
     const el=document.createElement('div');
     el.className='cli';
-    el.innerHTML='<div class="av">'+(c.nombre[0]||'?')+'</div>'+
-      '<div style="flex:1"><b>'+c.nombre+'</b><small>'+(d?'registró hoy':'sin registro hoy')+'</small></div>'+
+    el.innerHTML='<div class="av">'+esc(c.nombre[0]||'?')+'</div>'+
+      '<div style="flex:1"><b>'+esc(c.nombre)+'</b><small>'+(d?'registró hoy':'sin registro hoy')+'</small></div>'+
       '<span class="pill '+cls+'">'+pct+'%</span>';
     el.onclick=()=>abrirCliente(c);
     l.appendChild(el);
@@ -1684,7 +1687,7 @@ async function cargarDueno(){
     const d=document.createElement('div');
     d.className='card';
     d.innerHTML=
-      '<h3>'+e.nombre+'</h3>'+
+      '<h3>'+esc(e.nombre)+'</h3>'+
       '<div class="sub" style="margin-bottom:10px">'+nCli+' clientes · '+
         (l.activo?'licencia activa':'acceso bloqueado')+'</div>'+
       '<div class="sw'+(l.activo?' on':'')+'" data-k="activo"><div style="flex:1"><b>Acceso activo</b>'+
@@ -1724,8 +1727,8 @@ async function cargarDueno(){
 
   const t=$('todos'); t.className='';
   t.innerHTML=(todos||[]).map(x=>
-    '<div class="cli"><div class="av">'+(x.nombre[0]||'?')+'</div>'+
-    '<div style="flex:1"><b>'+x.nombre+'</b><small>'+x.rol+'</small></div></div>').join('');
+    '<div class="cli"><div class="av">'+esc(x.nombre[0]||'?')+'</div>'+
+    '<div style="flex:1"><b>'+esc(x.nombre)+'</b><small>'+esc(x.rol)+'</small></div></div>').join('');
 }
 
 sb.auth.onAuthStateChange((evento)=>{
