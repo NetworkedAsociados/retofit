@@ -1,0 +1,17 @@
+import { h, icon, seg, head, empty } from '../ui.js';
+import { db } from '../store.js';
+import { fmt } from '../domain/dates.js';
+import { edit, go, areaTag } from '../common.js';
+let tab = 'diary', q = '';
+const MOOD = ['', 'Muy mal', 'Mal', 'Normal', 'Bien', 'Muy bien'];
+export default function journal(ctx) {
+  const t = ctx.today, f = q.trim().toLowerCase(), hit = s => !f || s.toLowerCase().includes(f);
+  const days = db.day.filter(d => d.notes || d.grateful || d.learned || d.improve || d.achieved || d.mood).filter(d => hit([d.notes, d.grateful, d.learned, d.improve, d.achieved, (d.emotions || []).join(' ')].join(' '))).sort((a, b) => a.date < b.date ? 1 : -1);
+  const notes = db.note.filter(n => hit(n.title + ' ' + n.body)).sort((a, b) => (b.pinned - a.pinned) || ((a.createdAt || '') < (b.createdAt || '') ? 1 : -1));
+  const part = (l, v) => v && h('div', h('span.lbl', l), h('p', { style: 'white-space:pre-wrap' }, v));
+  return h('div.col', { style: 'gap:16px;max-width:860px' }, h('div.page-head', h('div', h('h1', 'Diario y notas'), h('p', 'Lo que piensas y aprendes, junto a lo que haces.')), h('div.row', h('button.btn', { type: 'button', onclick: () => go('review') }, icon('moon', 16), 'Escribir en el día de hoy'), h('button.btn.primary', { type: 'button', onclick: () => edit('note') }, icon('plus', 17), 'Nueva nota'))),
+    h('div.row.wrap', seg([['diary', 'Diario'], ['notes', `Notas (${db.note.length})`]], tab, v => { tab = v; ctx.render(); }, 'Sección'), h('input', { type: 'search', placeholder: 'Buscar…', 'aria-label': 'Buscar', value: q, style: 'max-width:260px', data: { fk: 'jq' }, oninput: e => { q = e.target.value; ctx.render(); } })),
+    tab === 'diary' ? (days.length ? days.slice(0, 60).map(d => h('article.card.col', h('div.row.between.wrap', h('h2', { data: { cap: 1 } }, fmt.long(d.date)), h('div.row.wrap', d.mood && h('span.tag', `Ánimo: ${MOOD[d.mood]}`), d.rating && h('span.tag.acc', `${d.rating}/10`), h('button.linkish', { type: 'button', onclick: () => go('review') }, d.date === t ? 'Editar' : ''))), (d.emotions || []).length > 0 && h('div.row.wrap', d.emotions.map(e => h('span.tag', e))), part('Diario', d.notes), part('Logré', d.achieved), part('Aprendí', d.learned), part('Mejoraré', d.improve), part('Agradezco', d.grateful))) : h('div.card', empty('book', f ? 'Sin resultados' : 'Tu diario empieza al cerrar un día', f ? 'Prueba con otra palabra.' : 'Lo que escribas en la evaluación diaria (aprendizajes, gratitud, pensamientos) se reúne aquí, ordenado por fecha.')))
+      : (notes.length ? h('div.grid.g2', notes.map(n => h('button.card.link', { type: 'button', style: 'text-align:left', onclick: () => edit('note', n) }, h('div.row.between', h('b.grow', n.title || 'Sin título'), n.pinned && icon('flag', 15)), h('p.small.muted', { style: 'display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap;margin-top:4px' }, n.body), h('div.row.wrap.tiny', { style: 'margin-top:8px' }, n.date && h('span', fmt.rel(n.date, t)), areaTag(n.areaId), db.idx('project', n.projectId) && h('span', icon('folder', 12), ' ', db.idx('project', n.projectId).name), db.idx('goal', n.goalId) && h('span', icon('target', 12), ' ', db.idx('goal', n.goalId).name))))) : h('div.card', empty('note', f ? 'Sin resultados' : 'Aún no hay notas', f ? 'Prueba con otra palabra.' : 'Guarda ideas, apuntes de reuniones o referencias, y vincúlalas a un área, proyecto u objetivo.'))));
+}
+export { head };
