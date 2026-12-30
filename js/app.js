@@ -160,7 +160,8 @@ async function boot() {
   try { const [t, a] = JSON.parse(localStorage.getItem('cenit.look') || '[]'); if (t) { document.documentElement.dataset.theme = t; document.documentElement.dataset.accent = a; } } catch {}
   let health = {}; try { health = await api.health(); } catch {}
   dev = !!health.dev;
-  if ('serviceWorker' in navigator) { if (dev) navigator.serviceWorker.getRegistrations().then(l => l.forEach(r => r.unregister())); else { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.register('/sw.js').catch(() => {}); navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) toast('Hay una versión nueva de Reto Diario Net', { action: ['Actualizar', () => location.reload()], ms: 20000 }); }); } }
+  // Instalada puede pasar días sin recargarse: al volver, busca una versión nueva (como mucho una vez por hora).
+  if ('serviceWorker' in navigator) { if (dev) navigator.serviceWorker.getRegistrations().then(l => l.forEach(r => r.unregister())); else { const had = !!navigator.serviceWorker.controller; let seen = Date.now(); navigator.serviceWorker.register('/sw.js').then(r => document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - seen > 36e5) { seen = Date.now(); r.update().catch(() => {}); } })).catch(() => {}); navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) toast('Hay una versión nueva de Reto Diario Net', { action: ['Actualizar', () => location.reload()], ms: 20000 }); }); } }
   const from = new URLSearchParams(location.search), merged = from.has('desde') || !!localStorage.getItem('retofit-sesion'); // viene de una dirección anterior, o aquí usaba Reto Fit
   if (from.has('desde') || from.has('elegir') || from.has('entrar')) history.replaceState(null, '', location.pathname + location.hash);
   if (api.moved && !localStorage.getItem('cenit.user')) return location.replace(`${api.moved}?desde=cenit${location.hash}`);
