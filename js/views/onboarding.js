@@ -29,7 +29,7 @@ export default function onboarding() {
     store.setSettings({ name: d.name.trim(), onboarded: true, improve: d.improve, struggles: d.hard, capacity: [cap, cap, cap, cap, cap, cap / 2, cap / 2], peak: d.peak, planAt: d.planAt, reviewAt: d.reviewAt, modules: d.modules, game: d.modules.game });
     location.hash = '#/today'; toast('Tu espacio está listo. Empieza por añadir lo que tienes que hacer hoy.');
   });
-  const draw = () => { el.replaceChildren(h('div.row.between', h('div.brand', { style: 'padding:0' }, icon('sun', 24), 'Cénit'), h('span.tiny', `${step + 1} de ${steps.length}`)), h('div.steps', steps.map((_, i) => h('i' + (i <= step ? '.on' : '')))), h('div.col', { style: 'gap:18px' }, steps[step]()),
+  const draw = () => { el.replaceChildren(h('div.row.between', h('div.brand', { style: 'padding:0' }, icon('sun', 24), 'Reto Diario Net'), h('span.tiny', `${step + 1} de ${steps.length}`)), h('div.steps', steps.map((_, i) => h('i' + (i <= step ? '.on' : '')))), h('div.col', { style: 'gap:18px' }, steps[step]()),
     h('div.nav', step ? h('button.btn', { type: 'button', onclick: () => { step--; draw(); } }, icon('left', 17), 'Atrás') : h('span'), h('button.btn.primary.lg', { type: 'button', onclick: () => { if (step === 1 && !d.areas.length) return toast('Elige al menos un área.', { kind: 'bad' }); if (step < steps.length - 1) { step++; draw(); scrollTo(0, 0); } else finish(); } }, step < steps.length - 1 ? 'Continuar' : 'Empezar', icon('arrow', 17)))); };
   draw(); return el;
 }

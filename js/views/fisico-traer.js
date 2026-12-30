@@ -51,16 +51,16 @@ export async function bringSheet() {
   const wrong = e => { console.error(e); body.replaceChildren(h('p', e.message), h('p.small.muted', 'Tus datos de RETOFIT siguen intactos.')); foot.replaceChildren(close('Cerrar'), h('button.btn.primary', { type: 'button', onclick: () => { sh.close(); safe(bringSheet)(); } }, 'Reintentar')); };
   let d; try { d = await readAll(); } catch (e) { return wrong(e); }
   if (!ROWS.some(([k]) => size(d, k))) { body.replaceChildren(h('p', 'Tu cuenta no tiene datos en RETOFIT.')); foot.replaceChildren(close('Cerrar')); return; }
-  body.replaceChildren(h('p.muted', 'Esto es lo que encontré en tu cuenta. Se copia a Cénit; en RETOFIT no se borra ni se cambia nada.'), table(['En RETOFIT'], ROWS.map(([k, n]) => h('tr', h('td', n), h('td.n', size(d, k))))), h('p.tiny', icon('info', 13), ' Si un día ya tiene rutina, comida o registro en Cénit, se conserva el de Cénit. Las calificaciones y los comentarios del entrenador no se traen.'));
+  body.replaceChildren(h('p.muted', 'Esto es lo que encontré en tu cuenta. Se copia aquí; en RETOFIT no se borra ni se cambia nada.'), table(['En RETOFIT'], ROWS.map(([k, n]) => h('tr', h('td', n), h('td.n', size(d, k))))), h('p.tiny', icon('info', 13), ' Si un día ya tiene rutina, comida o registro aquí, se conserva. Las calificaciones y los comentarios del entrenador no se traen.'));
   const run = async e => {
     e.currentTarget.disabled = true; const say = h('p', { role: 'status' }, 'Copiando…'); body.replaceChildren(say); foot.replaceChildren();
     try {
       const R = await copy(d, t => { say.textContent = t; }); store.setSettings({ retofit: A.today() }); await store.sync();
       const kept = ROWS.filter(([k]) => R[k].kept), left = store.info().pending;
-      body.replaceChildren(h('p', h('b', 'Listo. '), 'Compara las cantidades:'), table(['En RETOFIT', 'En Cénit'], ROWS.map(([k, n]) => h('tr', h('td', n), h('td.n', R[k].found), h('td.n', h('span.' + (R[k].copied + R[k].had === R[k].found ? 'bien' : 'neu'), R[k].copied + R[k].had))))),
-        ...(kept.length ? [h('p.small', `No se tocaron: ${kept.map(([k, n]) => `${n.toLowerCase()} (${R[k].kept})`).join(', ')}. En Cénit ya tenías otra cosa ahí o lo habías eliminado.`)] : []), h('p.small.muted', left ? 'Falta terminar de sincronizar. Deja Cénit abierto un momento.' : `Guardado en tu cuenta el ${fmt.full(A.today())}. RETOFIT sigue igual.`));
-      foot.replaceChildren(h('button.btn.primary', { type: 'button', onclick: () => sh.close() }, 'Entendido')); if (!sh.isConnected) toast('Tus datos de RETOFIT ya están en Cénit');
+      body.replaceChildren(h('p', h('b', 'Listo. '), 'Compara las cantidades:'), table(['En RETOFIT', 'Aquí'], ROWS.map(([k, n]) => h('tr', h('td', n), h('td.n', R[k].found), h('td.n', h('span.' + (R[k].copied + R[k].had === R[k].found ? 'bien' : 'neu'), R[k].copied + R[k].had))))),
+        ...(kept.length ? [h('p.small', `No se tocaron: ${kept.map(([k, n]) => `${n.toLowerCase()} (${R[k].kept})`).join(', ')}. Aquí ya tenías otra cosa ahí o lo habías eliminado.`)] : []), h('p.small.muted', left ? 'Falta terminar de sincronizar. Deja Reto Diario Net abierto un momento.' : `Guardado en tu cuenta el ${fmt.full(A.today())}. RETOFIT sigue igual.`));
+      foot.replaceChildren(h('button.btn.primary', { type: 'button', onclick: () => sh.close() }, 'Entendido')); if (!sh.isConnected) toast('Tus datos de RETOFIT ya están aquí');
     } catch (e) { wrong(e); }
   };
-  foot.replaceChildren(close('Cancelar'), h('button.btn.primary', { type: 'button', onclick: run }, 'Traer a Cénit'));
+  foot.replaceChildren(close('Cancelar'), h('button.btn.primary', { type: 'button', onclick: run }, 'Traer mis datos'));
 }

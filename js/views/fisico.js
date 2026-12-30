@@ -53,7 +53,7 @@ function addHabit(t) {
   if (now) store.put('habit', now.id, { reto: 'link', ...(detail ? { detail } : {}) });
   else if (old) store.put('habit', old.id, { archived: false, ...(detail ? { detail } : {}) });
   else store.create('habit', { name, detail, start: t, reto: 'own' });
-  A.planChanged(); forget('f-hab', 'f-det'); toast(now ? 'Ya tenías ese hábito en Cénit: quedó unido a tu reto' : old ? 'Hábito recuperado con su historial' : 'Hábito agregado'); refocus('f-hab');
+  A.planChanged(); forget('f-hab', 'f-det'); toast(now ? 'Ya tenías ese hábito: quedó unido a tu reto' : old ? 'Hábito recuperado con su historial' : 'Hábito agregado'); refocus('f-hab');
 }
 function dropHabit(hb) { // el que nació en el reto se archiva; el que ya existía en Cénit solo sale del reto
   const own = hb.reto === 'own', back = own ? { archived: false } : { reto: 'link' }; store.put('habit', hb.id, own ? { archived: true } : { reto: null }); A.planChanged();
@@ -68,7 +68,7 @@ function habits(t, i) {
   const saveDay = () => { A.touchDay(t, { res: (drafts['f-res' + t] ?? res).trim(), saved: true }); forget('f-res' + t); const p = F.dayInfo(db, t, t).pct; toast(p === 100 ? '¡Día perfecto!' : p === null ? 'Día guardado' : `Día guardado: ${p} %`, p === 100 ? { kind: 'win' } : {}); };
   return h('section.card.form', h('div', head('Hábitos de hoy', all.length > 0 && h('button.linkish', { type: 'button', onclick: () => { S.editing = !S.editing; lockRender(); } }, S.editing ? 'Listo' : 'Editar lista')),
     c[1] > 0 && [bar(c[0] / c[1] * 100, { label: 'Hábitos' }), h('p.small.muted', { style: 'margin:8px 0 2px' }, many(c, 'hábito cumplido', 'hábitos cumplidos'))],
-    !all.length && h('p.muted.small', 'Agrega lo que quieres cumplir cada día. También aparecerá en tus Hábitos de Cénit.'), all.length > 0 && !ed && !today.length && h('p.muted.small', 'Ninguno de tus hábitos toca hoy.'),
+    !all.length && h('p.muted.small', 'Agrega lo que quieres cumplir cada día. También aparecerá en la sección Hábitos.'), all.length > 0 && !ed && !today.length && h('p.muted.small', 'Ninguno de tus hábitos toca hoy.'),
     ed ? all.map(x => h('div.do', h('button.grow.do-name', { type: 'button', 'aria-label': `Editar ${x.name}`, onclick: () => edit('habit', x) }, h('b', x.name), x.detail && h('small', x.detail)), h('button.icon-btn', { type: 'button', 'aria-label': `Quitar ${x.name}`, onclick: safe(() => dropHabit(x)) }, icon('x', 18))))
       : today.map(x => { const ok = doneOn(db, x, t), v = logOf(db, x, t)?.value || 0; return tick(ok, x.name, [x.detail, x.kind === 'quant' && `${num(v)} de ${num(x.target)} ${x.unit}`, x.freq === 'weekly' && `${x.times} por semana`].filter(Boolean).join(' · '), () => A.logHabit(x, t, ok ? 0 : x.kind === 'quant' ? x.target : 1)); })),
     ed && h('div.addrow', draft('input', 'f-hab', '', { type: 'text', maxlength: 200, placeholder: 'Hábito nuevo', 'aria-label': 'Hábito nuevo', onkeydown: onEnter(add) }), draft('input', 'f-det', '', { type: 'text', maxlength: 200, placeholder: 'Detalle (opcional)', 'aria-label': 'Detalle', onkeydown: onEnter(add) }), btn('.soft', 'Agregar', add, 'plus')),

@@ -6,7 +6,7 @@ const un = s => s.replace(/\\n/gi, '\n').replace(/\\([\\;,])/g, '$1');
 const enc = new TextEncoder(), dec = new TextDecoder();
 const fold = l => { const b = enc.encode(l); if (b.length <= 73) return l; const out = []; let i = 0; while (i < b.length) { let e = Math.min(b.length, i + 72); while (e < b.length && (b[e] & 0xc0) === 0x80) e--; out.push(dec.decode(b.slice(i, e))); i = e; } return out.join('\r\n '); };
 export function toICS(db) {
-  const stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, ''), L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Cenit//ES', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Cénit'];
+  const stamp = new Date().toISOString().replace(/[-:]|\.\d+/g, ''), L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Cenit//ES', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Reto Diario Net'];
   for (const t of db.task) {
     if (!t.date || t.status === 'cancelled') continue;
     const d = t.date.replace(/-/g, ''); L.push('BEGIN:VEVENT', `UID:${t.id}@cenit`, `DTSTAMP:${stamp}`);

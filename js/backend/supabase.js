@@ -5,7 +5,7 @@ const MSG = {
   net: 'Sin conexión con el servidor. Tus cambios quedan guardados en este dispositivo.',
   any: 'Algo salió mal. Inténtalo de nuevo.',
   busy: 'Demasiados intentos. Espera unos minutos y vuelve a probar.',
-  setup: 'Falta preparar la base de datos de Cénit en Supabase (ejecuta supabase/cenit.sql en el SQL Editor).'
+  setup: 'Falta preparar la base de datos de Reto Diario Net en Supabase (ejecuta supabase/cenit.sql en el SQL Editor).'
 };
 const AUTH = {
   invalid_credentials: 'El correo o la contraseña no coinciden.',

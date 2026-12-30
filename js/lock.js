@@ -12,7 +12,7 @@ const clean = (err = '') => { P = { v: '', first: null, err, reset: false }; };
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 const bytes = s => Uint8Array.from(s.match(/../g), x => parseInt(x, 16));
 async function digest(pin, salt, iter) {
-  if (!globalThis.crypto?.subtle) throw new Error('Abre Cénit con https para poder usar el PIN.');
+  if (!globalThis.crypto?.subtle) throw new Error('Abre Reto Diario Net con https para poder usar el PIN.');
   const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveBits']);
   return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: bytes(salt), iterations: iter }, k, 256));
 }
@@ -72,7 +72,7 @@ export function pinView() {
     clearTimeout(tick); if (w) tick = setTimeout(() => { if (box.isConnected) { P.err = ''; paint(); } }, Math.min(1000, w));
     box.className = 'pin' + (msg ? ' bad' : '');
     box.replaceChildren(h('div.pin-ic', icon('lock', 28)), h('h1', create ? (P.first ? 'Repite tu PIN' : P.reset ? 'Crea un PIN nuevo' : 'Crea tu PIN') : 'Cambio físico'),
-      h('p', create ? 'Cuatro números. Protege tus fotos y medidas si alguien toma tu celular con Cénit abierto.' : 'Escribe tu PIN para entrar.'),
+      h('p', create ? 'Cuatro números. Protege tus fotos y medidas si alguien toma tu celular con Reto Diario Net abierto.' : 'Escribe tu PIN para entrar.'),
       h('div.pts', { role: 'img', 'aria-label': `${P.v.length} de 4 números` }, [0, 1, 2, 3].map(i => h('i' + (i < P.v.length ? '.on' : '')))), h('div.err', { role: 'alert' }, msg || (busy ? h('span.muted', 'Comprobando…') : '')),
       h('div.keys', [1, 2, 3, 4, 5, 6, 7, 8, 9].map(k => h('button', { type: 'button', disabled: !!w, onclick: () => key(String(k)) }, k)), h('span'), h('button', { type: 'button', disabled: !!w, onclick: () => key('0') }, '0'), h('button.del', { type: 'button', 'aria-label': 'Borrar', onclick: () => key('b') }, icon('left'))),
       ...(create ? [] : [h('button.linkish', { type: 'button', onclick: forgot }, 'Olvidé mi PIN')]));

@@ -72,7 +72,7 @@ function navEntry(g, cur) {
   return box;
 }
 function nav(cur) {
-  return h('nav.side', { 'aria-label': 'Principal' }, h('div.brand', icon('sun', 26), h('span.grow', 'Cénit')), h('button.btn.primary.new', { type: 'button', onclick: () => createSheet() }, icon('plus', 18), 'Crear'),
+  return h('nav.side', { 'aria-label': 'Principal' }, h('div.brand', icon('sun', 26), h('span.grow', 'Reto Diario Net')), h('button.btn.primary.new', { type: 'button', onclick: () => createSheet() }, icon('plus', 18), 'Crear'),
     entries(visible).map(g => navEntry(g, cur)), h('div.side-foot', FOOT.map(k => navEntry([k], cur)), syncBadge()));
 }
 /** En el celular, las secciones hermanas van como pestañas arriba de la pantalla. */
@@ -99,7 +99,7 @@ function render() {
   shell.replaceChildren(nav(r.name), h('div', { style: 'min-width:0' }, h('header.topbar', h('div.brand', icon('sun', 22), R[entryOf(entries(visible), r.name)?.[0] || r.name][0]), h('a.icon-btn', { href: '#/assistant', 'aria-label': 'Asistente' }, icon('sparkle'))), tabs(r.name), mainEl),
     h('nav.bottom', { 'aria-label': 'Navegación' }, mob(bar[0]), mob(bar[1]), h('button', { type: 'button', 'aria-label': 'Crear', onclick: () => createSheet() }, h('span.fab', { style: 'display:grid;place-items:center' }, icon('plus', 26))), mob(bar[2]), h('button' + (inMore ? '.on' : ''), { type: 'button', 'aria-haspopup': 'dialog', onclick: moreSheet }, h('span.bic', icon('menu', 22)), 'Más')));
   shell.querySelector('.side').scrollTop = side;
-  document.title = `${title} · Cénit`;
+  document.title = `${title} · Reto Diario Net`;
   const rk = r.name + '/' + (r.id || ''); if (rk !== lastRoute) { lastRoute = rk; mainEl.classList.add('enter'); clearTimeout(enterT); enterT = setTimeout(() => mainEl.classList.remove('enter'), 450); }
   if (fk) { const el = mainEl.querySelector(`[data-fk="${CSS.escape(fk)}"]`); if (el) { el.focus({ preventScroll: true }); if (pos) try { el.setSelectionRange(...pos); } catch {} } }
   if (scrollY !== y) scrollTo(0, y);
@@ -130,7 +130,7 @@ let ut; function unlockSoon() { clearTimeout(ut); ut = setTimeout(() => { const 
 
 /** Esta dirección cambió. Primero guarda en la cuenta lo que falte por sincronizar y luego lleva a la nueva. Si no se puede (sin conexión, sin espacio), se sigue usando aquí. */
 async function moveOut() {
-  root.replaceChildren(h('div.auth', h('div.auth-box.card', h('h2', 'Cénit y Reto Fit ahora son una sola aplicación'), h('p.muted', { role: 'status' }, 'Guardando tus cambios y abriendo la dirección nueva…'))));
+  root.replaceChildren(h('div.auth', h('div.auth-box.card', h('h2', 'Cénit y Reto Fit ahora son Reto Diario Net'), h('p.muted', { role: 'status' }, 'Guardando tus cambios y abriendo la dirección nueva…'))));
   for (let n = 0; n < 40; n++) { const i = store.info(); if (i.status === 'ok' && !i.pending) break; if (['offline', 'retry', 'auth'].includes(i.status) || (i.status === 'ok' && i.held === i.pending)) break; await new Promise(r => setTimeout(r, 250)); }
   const i = store.info(); if (i.status !== 'ok' || i.pending) return false;
   try { await api.logout(); } catch {} await store.wipeLocal(); localStorage.removeItem('cenit.user');
@@ -156,11 +156,11 @@ async function boot() {
   // Publicada en internet, Cénit solo se usa por https: así la contraseña nunca viaja sin cifrar.
   if (api.mode === 'supabase' && location.protocol === 'http:' && !/^(localhost|127\.0\.0\.1|\[::1\])$|\.localhost$|\.test$/.test(location.hostname)) return location.replace('https:' + location.href.slice(5));
   // Nadie puede mostrar Cénit dentro de otra página (hay hospedajes que no envían la cabecera que lo impide).
-  try { if (top !== self && top.location.origin !== location.origin) throw 0; } catch { return root.replaceChildren(h('div.auth', h('div.auth-box.card', h('h2', 'Abre Cénit en su propia pestaña'), h('p.muted', 'Por seguridad, Cénit no funciona incrustado dentro de otra página.'), h('a.btn.primary', { href: location.href, target: '_blank', rel: 'noopener', style: 'margin-top:12px;text-decoration:none' }, 'Abrir Cénit')))); }
+  try { if (top !== self && top.location.origin !== location.origin) throw 0; } catch { return root.replaceChildren(h('div.auth', h('div.auth-box.card', h('h2', 'Abre Reto Diario Net en su propia pestaña'), h('p.muted', 'Por seguridad, Reto Diario Net no funciona incrustado dentro de otra página.'), h('a.btn.primary', { href: location.href, target: '_blank', rel: 'noopener', style: 'margin-top:12px;text-decoration:none' }, 'Abrir Reto Diario Net')))); }
   try { const [t, a] = JSON.parse(localStorage.getItem('cenit.look') || '[]'); if (t) { document.documentElement.dataset.theme = t; document.documentElement.dataset.accent = a; } } catch {}
   let health = {}; try { health = await api.health(); } catch {}
   dev = !!health.dev;
-  if ('serviceWorker' in navigator) { if (dev) navigator.serviceWorker.getRegistrations().then(l => l.forEach(r => r.unregister())); else { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.register('/sw.js').catch(() => {}); navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) toast('Hay una versión nueva de Cénit', { action: ['Actualizar', () => location.reload()], ms: 20000 }); }); } }
+  if ('serviceWorker' in navigator) { if (dev) navigator.serviceWorker.getRegistrations().then(l => l.forEach(r => r.unregister())); else { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.register('/sw.js').catch(() => {}); navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) toast('Hay una versión nueva de Reto Diario Net', { action: ['Actualizar', () => location.reload()], ms: 20000 }); }); } }
   const from = new URLSearchParams(location.search), merged = from.has('desde') || !!localStorage.getItem('retofit-sesion'); // viene de una dirección anterior, o aquí usaba Reto Fit
   if (from.has('desde') || from.has('elegir') || from.has('entrar')) history.replaceState(null, '', location.pathname + location.hash);
   if (api.moved && !localStorage.getItem('cenit.user')) return location.replace(`${api.moved}?desde=cenit${location.hash}`);
@@ -168,10 +168,10 @@ async function boot() {
   const inviteCode = /^#invitacion=([\w-]{10,60})$/.exec(location.hash)?.[1] || '';
   if (inviteCode) history.replaceState(null, '', location.pathname);
   let user = null;
-  try { user = (await api.me()).user; } catch (e) { if (e.network) { try { user = JSON.parse(localStorage.getItem('cenit.user')); } catch {} if (!user) return root.replaceChildren(h('div.auth', h('div.auth-box.card', h('h2', 'Sin conexión'), h('p.muted', 'Necesitas conexión la primera vez que entras en este dispositivo. Después, Cénit funciona sin red.'), h('button.btn.primary', { type: 'button', style: 'margin-top:12px', onclick: () => location.reload() }, 'Reintentar')))); } }
+  try { user = (await api.me()).user; } catch (e) { if (e.network) { try { user = JSON.parse(localStorage.getItem('cenit.user')); } catch {} if (!user) return root.replaceChildren(h('div.auth', h('div.auth-box.card', h('h2', 'Sin conexión'), h('p.muted', 'Necesitas conexión la primera vez que entras en este dispositivo. Después, Reto Diario Net funciona sin red.'), h('button.btn.primary', { type: 'button', style: 'margin-top:12px', onclick: () => location.reload() }, 'Reintentar')))); } }
   if (user) return start(user);
   const auth = authView({ signup: health.signup !== false, invite: !!health.invite, inviteCode, done: u => start(u) });
-  if (merged && !api.moved) auth.append(h('p.merged', h('b', 'Cénit y Reto Fit ahora son una sola aplicación.'), ' Entra con tu correo y tu contraseña de siempre.'));
+  if (merged && !api.moved) auth.append(h('p.merged', h('b', 'Cénit y Reto Fit ahora son Reto Diario Net.'), ' Entra con tu correo y tu contraseña de siempre.'));
   root.replaceChildren(auth);
 }
 addEventListener('unhandledrejection', e => { if (booted && e.reason?.message && !e.reason.network) fail(e.reason); });
