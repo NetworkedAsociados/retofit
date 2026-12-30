@@ -179,10 +179,12 @@ export const shrink = file => new Promise((ok, no) => {
   im.onload = () => { const k = Math.min(1, 900 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k)); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); c.toBlob(b => b ? end(ok)(b) : end(no)(new Error('No se pudo preparar la foto.')), 'image/jpeg', .72); };
   im.onerror = () => end(no)(new Error('No se pudo abrir esa imagen. Prueba con otra foto.')); im.src = u;
 });
-function pick(angle) {
+/** `cam` abre la cámara: el selector de fotos de Android 14 o posterior solo muestra la galería. */
+const TOUCH = globalThis.matchMedia?.('(pointer: coarse)').matches;
+function pick(angle, cam) {
   if (!navigator.onLine) throw new Error('Necesitas conexión para subir fotos.');
   const back = () => { if (!document.hidden) setTimeout(end, 4000); }, end = () => { document.removeEventListener('visibilitychange', back); lock.pickEnd(); };
-  const i = h('input', { type: 'file', accept: 'image/*', hidden: true, oncancel: () => { end(); i.remove(); } });
+  const i = h('input', { type: 'file', accept: 'image/*', ...(cam ? { capture: 'environment' } : {}), hidden: true, oncancel: () => { end(); i.remove(); } });
   i.onchange = safe(async () => {
     end(); const file = i.files[0]; i.remove(); if (!file) return; S.busy = true; lockRender();
     try { const b = await shrink(file), saved = await api.upload(Object.assign(b, { name: `${angle}.jpg` })), date = A.today(), first = !F.before(db, angle), rec = store.create('foto', { kind: first ? 'antes' : 'prog', angle, date, file: saved }); if (lock.isOpen()) urls.set(saved.id, URL.createObjectURL(b)); if (!first) S.cmp = rec.id; toast(first ? 'Esta es tu foto de Antes' : 'Foto guardada'); }
@@ -206,7 +208,7 @@ function photosView() {
   const word = ANGLES.find(([k]) => k === a)[2], b = F.before(db, a), P = F.progress(db, a), c = P.find(f => f.id === S.cmp) || P.at(-1), up = () => pick(a);
   const put = (f, label) => h('div.foto-w', h('button', { type: 'button', 'aria-label': `Ampliar ${label}`, onclick: () => zoom(f, label) }, frame(f, label)), h('button.quit', { type: 'button', 'aria-label': `Quitar ${label}`, onclick: safe(() => dropPhoto(f)) }, 'Quitar'));
   return [title, tabs, h('div.grid.fgrid', h('section.card.form', h('div.duo', b ? put(b, `Antes · ${fmt.short(b.date)}`) : h('button.foto.none', { type: 'button', disabled: S.busy, onclick: safe(up) }, h('span', icon('upload', 24), h('br'), 'Toca para subir tu foto de Antes')), c ? put(c, fmt.short(c.date)) : h('span.foto.none', h('span', b ? 'Aquí verás tu progreso' : 'Primero sube tu Antes'))),
-    b && c && h('p', h('b', diffDays(b.date, c.date) === 1 ? '1 día de diferencia' : `${diffDays(b.date, c.date)} días de diferencia`), h('span.muted', ` · del ${fmt.short(b.date)} al ${fmt.short(c.date)}`)), btn('.primary', S.busy ? 'Subiendo la foto…' : b ? `Subir la foto de hoy ${word}` : `Empezar: subir mi foto ${word} del día 1`, up, 'upload', { disabled: S.busy }), h('p.tiny', b ? 'Cada foto nueva queda con su fecha y no borra las anteriores.' : 'La foto que subas hoy queda como tu Antes.')),
+    b && c && h('p', h('b', diffDays(b.date, c.date) === 1 ? '1 día de diferencia' : `${diffDays(b.date, c.date)} días de diferencia`), h('span.muted', ` · del ${fmt.short(b.date)} al ${fmt.short(c.date)}`)), btn('.primary', S.busy ? 'Subiendo la foto…' : b ? `Subir la foto de hoy ${word}` : `Empezar: subir mi foto ${word} del día 1`, up, 'upload', { disabled: S.busy }), TOUCH && btn('', 'Tomar foto con la cámara', () => pick(a, true), 'camera', { disabled: S.busy }), h('p.tiny', b ? 'Cada foto nueva queda con su fecha y no borra las anteriores.' : 'La foto que subas hoy queda como tu Antes.')),
     h('section.card', head('Elige con qué fecha comparar', P.length > 0 && h('span.tag', P.length)), P.length ? h('div.tira', P.map(f => h('button' + (f === c ? '.on' : ''), { type: 'button', 'aria-pressed': String(f === c), onclick: () => { S.cmp = f.id; lockRender(); } }, frame(f), fmt.short(f.date)))) : h('p.muted.small', 'Todavía no hay fotos de progreso en este ángulo.'), h('p.tiny', { style: 'margin-top:10px' }, 'Fotos de cuerpo completo, en ayunas y sin haber entrenado.')))];
 }
 
