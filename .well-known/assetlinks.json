@@ -10,5 +10,17 @@
         "21:F5:1C:11:FF:ED:63:CB:D1:35:15:1C:BF:A0:E5:2C:FC:7C:48:BA:93:48:99:D9:6D:8B:71:C0:44:7A:DE:1B"
       ]
     }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "networkedapp.retodiario.prueba",
+      "sha256_cert_fingerprints": [
+        "21:F5:1C:11:FF:ED:63:CB:D1:35:15:1C:BF:A0:E5:2C:FC:7C:48:BA:93:48:99:D9:6D:8B:71:C0:44:7A:DE:1B"
+      ]
+    }
   }
 ]

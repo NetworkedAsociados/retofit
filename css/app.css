@@ -189,3 +189,7 @@ dialog.lupa{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-
 @media(min-width:861px){.pin{min-height:calc(100dvh - 140px)}.fgrid{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start}}
 @media(max-width:860px){.fgrid{grid-template-columns:minmax(0,1fr)}}@media(max-height:560px){.pin{gap:8px;min-height:0}.pin-ic,.pin p:not(.err){display:none}.pin .err:empty{display:none}.keys{grid-template-columns:repeat(6,46px);gap:8px}.keys span{display:none}.keys button{height:46px;border-radius:14px}.keys .del{grid-column:6}}
 @media(max-width:380px){.tabs.many{margin-inline:8px}.tabs.many a{padding:0 6px;font-size:13px}.fcal{gap:4px}}
+/* portada de NetworkedApp: se va sola aunque falle el resto */
+#marca{position:fixed;inset:0;z-index:999;display:grid;place-content:center;justify-items:center;gap:4px;background:#000009;color:#e8eef9;animation:marca-fin 1.9s forwards;touch-action:none}#marca img{width:min(62vw,280px);height:auto;animation:marca-in .5s ease-out}#marca p{margin:0;font:600 15px var(--disp);letter-spacing:.04em;opacity:.85}
+@keyframes marca-fin{0%,84%{opacity:1;visibility:visible}to{opacity:0;visibility:hidden}}@keyframes marca-in{from{opacity:0;transform:scale(.94)}}
+.legal{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;margin:18px 0 0;font-size:13px}.legal a{color:var(--ink2);padding:8px 2px}.card .legal{justify-content:flex-start;margin:0}

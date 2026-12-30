@@ -11,6 +11,7 @@ import { FACTORS } from '../domain/priority.js';
 import { toICS, fromICS } from '../domain/ics.js';
 import { DAYS } from '../domain/dates.js';
 import { signOut } from '../app.js';
+import { legal } from '../common.js';
 
 const ACC = [['networked', '#2f7bff'], ['lima', '#a3d615'], ['cobalto', '#2b55d4'], ['esmeralda', '#0b7458'], ['coral', '#bd4028'], ['violeta', '#6344d8'], ['ambar', '#8f5b00'], ['grafito', '#3a3f48']];
 const csv = rows => '\ufeff' + rows.map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(';')).join('\r\n');
@@ -21,7 +22,7 @@ function passwordSheet() {
 }
 function deleteSheet() {
   const a = h('input', { type: 'password', autocomplete: 'current-password' });
-  const sh = sheet({ title: 'Eliminar mi cuenta', guard: true, body: h('div.form', h('p', 'Se borrarán del servidor tu cuenta y todos tus registros. No se puede deshacer. Si quieres conservar algo, exporta tus datos antes.'), field('Escribe tu contraseña para confirmar', a)), foot: [h('button.btn', { type: 'button', onclick: () => sh.close() }, 'Cancelar'), h('button.btn.danger', { type: 'button', onclick: safe(async () => { const r = await api.deleteAccount({ password: a.value }); await store.wipeLocal(); localStorage.clear(); if (r?.kept) alert('Se borraron todos tus datos de Reto Diario Net. Tu usuario de acceso se conserva porque este servidor lo comparte con otra aplicación.'); location.hash = ''; location.reload(); }) }, 'Eliminar definitivamente')] });
+  const sh = sheet({ title: 'Eliminar mi cuenta', guard: true, body: h('div.form', h('p', 'Se borrarán tu usuario y todo lo que guardaste: agenda, hábitos, finanzas, diario, medidas y fotos. No se puede deshacer. Si quieres conservar algo, exporta tus datos antes.'), api.mode === 'supabase' && h('p.small.muted', 'Si usabas RETOFIT con este mismo correo, también se borra lo que tengas allí.'), field('Escribe tu contraseña para confirmar', a)), foot: [h('button.btn', { type: 'button', onclick: () => sh.close() }, 'Cancelar'), h('button.btn.danger', { type: 'button', onclick: safe(async () => { const r = await api.deleteAccount({ password: a.value }); await store.wipeLocal(); localStorage.clear(); if (r?.kept) alert('Se borraron todos tus datos de Reto Diario Net. Tu usuario de acceso se conserva porque en RETOFIT hay personas a tu cargo. Para borrarlo también, escribe a networkedappsociados@gmail.com.'); location.hash = ''; location.reload(); }) }, 'Eliminar definitivamente')] });
 }
 export default function settings(ctx) {
   const s = ctx.settings, set = safe(p => store.setSettings(p)), info = store.info(), perm = globalThis.Notification?.permission;
@@ -49,6 +50,6 @@ export default function settings(ctx) {
       h('div.row.wrap', h('button.btn', { type: 'button', onclick: () => pickFile('.ics,text/calendar', importIcs) }, icon('upload', 16), 'Importar calendario (.ics)'), h('button.btn', { type: 'button', onclick: async () => { if (await confirmBox('Importar respaldo', 'Los registros del archivo se combinan con los actuales; si un registro existe en ambos, queda la versión del archivo.', 'Elegir archivo')) pickFile('.json,application/json', importJson); } }, icon('upload', 16), 'Restaurar respaldo')),
       h('p.tiny', 'El archivo .ics funciona con Google Calendar, Outlook y Apple Calendar. ' + (api.mode === 'supabase' ? 'No hay copias de seguridad automáticas en el servidor: descarga un respaldo de vez en cuando.' : 'Además, el servidor guarda una copia de seguridad diaria (últimas 14).'))),
     card('Cuenta', h('p.small', icon('user', 15), ' ', info.user?.email, ' · ', info.pending ? `${info.pending} cambios por sincronizar` : 'todo sincronizado'), info.held > 0 && h('p.small', { style: 'color:var(--warn)' }, 'Tu cuenta llegó al máximo de espacio. Lo último que escribiste está guardado solo en este dispositivo: no cierres la sesión. Elimina notas o registros que ya no uses y se sincronizará solo.'), h('div.row.wrap', h('button.btn', { type: 'button', onclick: passwordSheet }, icon('lock', 16), 'Cambiar contraseña'), h('button.btn', { type: 'button', onclick: signOut }, icon('logout', 16), 'Cerrar sesión'), h('button.btn.ghost.danger', { type: 'button', onclick: deleteSheet }, 'Eliminar cuenta')),
-      h('p.tiny', 'Al cerrar sesión se borran los datos guardados en este dispositivo (siguen en tu cuenta). Para instalar Reto Diario Net: en el menú del navegador elige «Instalar aplicación» o «Añadir a pantalla de inicio».')));
+      h('p.tiny', 'Al cerrar sesión se borran los datos guardados en este dispositivo (siguen en tu cuenta).' + (matchMedia('(display-mode: standalone)').matches ? '' : ' Para instalar Reto Diario Net: en el menú del navegador elige «Instalar aplicación» o «Añadir a pantalla de inicio».')), legal()));
 }
 export { A };

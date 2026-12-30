@@ -70,3 +70,7 @@ export function overdueSheet(list) {
 }
 export const progressLine = (pct, text, opt) => h('div.col', { style: 'gap:5px' }, h('div.row.between.small', h('span.muted', text), h('b', `${pct} %`)), bar(pct, opt));
 export { confirmBox, diffDays };
+
+/** Páginas legales, publicadas en el sitio de NetworkedAPP. Se abren aparte. */
+const LEGAL = 'https://networkedapp.github.io/retodiario/';
+export const legal = () => h('p.legal', [['privacidad', 'Privacidad'], ['condiciones', 'Condiciones de uso'], ['borrar-cuenta', 'Borrar mi cuenta']].map(([p, t]) => h('a', { href: `${LEGAL}${p}.html`, target: '_blank', rel: 'noopener' }, t)));

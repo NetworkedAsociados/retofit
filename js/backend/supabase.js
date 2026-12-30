@@ -19,6 +19,7 @@ const AUTH = {
   over_request_rate_limit: MSG.busy, over_email_send_rate_limit: MSG.busy
 };
 const BUCKET = 'cenit';
+const FILES = 'No se pudieron borrar tus fotos y archivos, así que tu cuenta sigue igual. Revisa tu conexión e inténtalo de nuevo.';
 const err = (message, status, more) => Object.assign(new Error(message), { status }, more);
 
 export function create(cfg, env = {}) {
@@ -157,10 +158,11 @@ export function create(cfg, env = {}) {
       await token(); save(await signIn(ses.user.email, b.password, 'La contraseña no es correcta.'));
       for (let n = 0; n < 50; n++) { // primero los adjuntos: no se borran solos con la cuenta
         const r = await authed('POST', `/storage/v1/object/list/${BUCKET}`, { body: { prefix: ses.user.id, limit: 100, offset: 0 } });
-        const list = r.ok ? await r.json().catch(() => []) : [];
+        const list = r.ok ? await r.json().catch(() => null) : null;
+        if (!list) throw err(FILES, r.status);
         if (!list.length) break;
         const d = await authed('DELETE', `/storage/v1/object/${BUCKET}`, { body: { prefixes: list.map(o => `${ses.user.id}/${o.name}`) } });
-        if (!d.ok) break;
+        if (!d.ok) throw err(FILES, d.status);
       }
       const r = await rpc('cenit_delete_account', { p_password: String(b.password || '') });
       const t = ses?.access_token; save(null);
