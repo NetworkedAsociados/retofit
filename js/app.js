@@ -110,7 +110,7 @@ let raf; const queue = () => { cancelAnimationFrame(raf); raf = requestAnimation
 async function notify(title, body, to) {
   toast(`${title}${body ? ' · ' + body : ''}`, { action: ['Ver', () => go(to)], ms: 9000 });
   if (globalThis.Notification?.permission !== 'granted') return;
-  try { const reg = await navigator.serviceWorker?.getRegistration(); if (reg) await reg.showNotification(title, { body, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', tag: title, data: { to } }); else new Notification(title, { body, icon: '/icons/icon-192.png' }); } catch {}
+  try { const reg = await navigator.serviceWorker?.getRegistration(); if (reg) await reg.showNotification(title, { body, icon: '/icons/icon-192.png', badge: '/icons/aviso.png', tag: title, data: { to } }); else new Notification(title, { body, icon: '/icons/icon-192.png' }); } catch {}
 }
 function reminders() {
   const s = store.settings(); if (!s.onboarded || !s.notify) return; const c = A.clock(), key = `cenit.fired.${c.date}`;
