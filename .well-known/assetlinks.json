@@ -22,5 +22,53 @@
         "21:F5:1C:11:FF:ED:63:CB:D1:35:15:1C:BF:A0:E5:2C:FC:7C:48:BA:93:48:99:D9:6D:8B:71:C0:44:7A:DE:1B"
       ]
     }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "networkedapp.retodiario",
+      "sha256_cert_fingerprints": [
+        "1D:58:57:C8:F7:83:B2:C0:55:1A:A7:9B:70:75:02:98:EE:51:D3:4C:31:3C:4D:DC:79:50:00:7E:11:94:F1:9C"
+      ]
+    }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "networkedapp.retodiario",
+      "sha256_cert_fingerprints": [
+        "38:04:A4:1D:39:98:E8:21:EB:5E:1C:35:8D:E3:BD:63:81:FD:AF:BF:84:5D:37:92:F1:DB:BA:6A:AC:EC:87:75"
+      ]
+    }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "networkedapp.retodiario",
+      "sha256_cert_fingerprints": [
+        "AF:74:89:D0:2A:51:39:4A:7E:4A:10:77:7D:1B:D9:A0:2E:BB:65:21:0A:5A:A6:FD:5A:88:71:93:22:B2:1A:4E"
+      ]
+    }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "networkedapp.retodiario",
+      "sha256_cert_fingerprints": [
+        "F2:B7:C7:84:BA:45:07:68:5E:62:36:C1:85:85:23:56:64:B6:A0:E7:A9:5D:25:39:EF:FF:B7:23:23:57:57:7D"
+      ]
+    }
   }
 ]
